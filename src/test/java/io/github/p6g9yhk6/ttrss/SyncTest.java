@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.grack.nanojson.JsonObject;
+import com.grack.nanojson.JsonParser;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -92,8 +95,11 @@ class SyncTest {
         assertEquals("Cloud", database.text("select name from subscriptions where service_id = 1"));
         assertEquals("One|Anna's", database.text(GROUPS));
         assertEquals("9", database.text("select icon_id from feed_group"));
-        assertTrue(backups.get(0).contains("\"name\":\"Mine\",\"subscriptions\":[\"https://soundcloud.com/x\"]"),
-                backups.get(0));
+        final JsonObject backup = JsonParser.object().from(backups.get(0));
+        assertEquals("https://soundcloud.com/x", backup.getArray("subscriptions").getObject(0).getString("url"));
+        final JsonObject mine = backup.getArray("groups").getObject(0);
+        assertEquals("Mine", mine.getString("name"));
+        assertEquals("https://soundcloud.com/x", mine.getArray("subscriptions").getString(0));
     }
 
     @Test
