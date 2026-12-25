@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Signs a plugin package and writes it with its index.json into the package repo PipePipe reads.
+"""Signs a plugin package and writes it with its index.json into packages/, where PipePipe gets it.
 
-    scripts/package-repo.py <package.ppp> <signing key> <folder of pipepipe-ttrss-repo>
+    scripts/package-repo.py <package.ppp> <signing key>
 
 The key is an Ed25519 key in PEM form. PipePipe remembers it at the first install and refuses
 updates signed with another one, so it must never change. Needs OpenSSL 3.
@@ -15,7 +15,8 @@ import sys
 import tempfile
 import zipfile
 
-package, key, repo = map(pathlib.Path, sys.argv[1:])
+package, key = map(pathlib.Path, sys.argv[1:])
+repo = pathlib.Path(__file__).resolve().parent.parent / 'packages'
 
 
 def openssl(*arguments):
