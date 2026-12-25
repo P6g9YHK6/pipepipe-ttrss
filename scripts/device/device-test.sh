@@ -137,6 +137,7 @@ launch
 tap Subscriptions
 screen subscriptions
 tap All
+tap refreshIcon
 feed="from feed f join streams s on s.uid = f.stream_id"
 check "all unread videos are listed" 4 "$(wait_for 4 "select count(*) $feed")"
 check "they belong to YouTube" 0 "$(sql "select distinct s.service_id $feed")"
@@ -150,8 +151,8 @@ kill "$proxy"
 wait "$proxy" 2> /dev/null
 proxy=
 before=$(sql "select group_concat(last_updated) from feed_last_updated")
-adb shell input swipe 540 700 540 1600 300
-sleep 25
+tap refreshIcon
+sleep 20
 screen feed-offline
 echo "     last update $before, now $(sql "select group_concat(last_updated) from feed_last_updated")"
 check "the list stays as it was" 4 "$(sql "select count(*) $feed")"
