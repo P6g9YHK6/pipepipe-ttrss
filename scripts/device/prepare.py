@@ -22,7 +22,9 @@ def write(name, values):
 
 text = open(preferences, encoding='utf-8').read()
 with open(os.path.join(out, 'preferences.xml'), 'w', encoding='utf-8') as file:
-    file.write(text.replace('</map>', '<boolean name="plugins_enabled" value="true" />\n</map>'))
+    file.write(text.replace('</map>', '<boolean name="plugins_enabled" value="true" />\n'
+                                # "Always update", or a second refresh within 5 minutes does nothing
+                                '<string name="feed_update_threshold_key">0</string>\n</map>'))
 write('plugins.xml', {'installed': json.dumps([{
     'pluginId': plugin['pluginId'], 'name': plugin['name'], 'versionCode': plugin['versionCode'],
     'versionName': plugin['versionName'], 'author': plugin['author'], 'publicKey': 'x',

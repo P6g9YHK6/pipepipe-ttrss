@@ -177,8 +177,9 @@ watch 'Me at the zoo' 85
 check "a video watched to 85% is read, one at 50% is not" "A Short|Second video|Été & <hiver>" \
   "$(wait_unread "A Short|Second video|Été & <hiver>")"
 python3 "$here/server.py" set-unread 'Me at the zoo'
+refreshed=$(sql "select min(last_updated) from feed_last_updated")
 tap refreshIcon
-sleep 10
+check "PipePipe refreshes again" 2 "$(wait_for 2 "select count(*) from feed_last_updated where last_updated > $refreshed")"
 check "an article set back to unread stays unread" "A Short|Me at the zoo|Second video|Été & <hiver>" "$(unread)"
 check "and is listed again" 4 "$(sql "select count(*) $feed")"
 watch 'Me at the zoo' 90
@@ -192,11 +193,10 @@ echo "== Server unreachable"
 kill "$proxy"
 wait "$proxy" 2> /dev/null
 proxy=
-before=$(sql "select group_concat(last_updated) from feed_last_updated")
 tap refreshIcon
-sleep 20
+check "PipePipe notices that both channels failed" 2 \
+  "$(wait_for 2 "select count(*) from feed_last_updated where last_updated is null")"
 screen feed-offline
-echo "     last update $before, now $(sql "select group_concat(last_updated) from feed_last_updated")"
 check "the list stays as it was" 3 "$(sql "select count(*) $feed")"
 watch 'A Short' 100
 sleep 6
