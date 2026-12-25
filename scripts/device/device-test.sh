@@ -110,7 +110,7 @@ adb shell "i=/data/local/tmp/in; p=$data/shared_prefs; cp \$i/preferences.xml \$
   restorecon -R $data"
 adb logcat -c
 launch
-adb logcat -d | grep -E 'PluginManager' | cut -c1-200
+adb logcat -d | grep -E 'PluginManager: (Loaded|Failed)' | cut -c1-200
 check "PipePipe loads the plugin" 1 "$(adb logcat -d | grep -c 'PluginManager: Loaded')"
 
 echo "== Import"
@@ -123,7 +123,7 @@ screen import
 adb shell input text ttrss
 sleep 1
 screen import-typed
-tap Import
+tap IMPORT
 sleep 3
 screen import-confirm
 if python3 "$here/find.py" "$out/import-confirm.xml" OK > /dev/null; then tap OK; fi
