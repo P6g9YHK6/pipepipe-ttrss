@@ -12,7 +12,7 @@
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
 > [!NOTE]
-> In development, no release yet. It lists channels and unread videos; marking them as read and syncing subscriptions by itself come next, see [To do](#to-do).
+> In development, no release yet. It lists channels and unread videos and marks them as read; syncing subscriptions by itself comes next, see [To do](#to-do).
 
 ## Quick start
 
@@ -24,6 +24,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 
 - **One subscription per channel**: every YouTube feed in Tiny Tiny RSS (channel, playlist or user).
 - **Unread videos only**: What's New shows what is unread in Tiny Tiny RSS; a video read elsewhere disappears at the next refresh.
+- **Watched means read**: at 80% of a video (adjustable), or with PipePipe's "Mark as watched", its article is marked as read. What is watched without a connection is sent later.
 - **Played by PipePipe's own YouTube service**: quality, SponsorBlock, resume and downloads work as usual.
 - **All unread videos on one page**: pick Tiny Tiny RSS in PipePipe's menu.
 
@@ -35,12 +36,16 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 | User | The Tiny Tiny RSS user |
 | App password | Preferences, Personal data, App passwords |
 | Proxy user and password | Only when a proxy in front of Tiny Tiny RSS asks for basic auth |
+| Mark as read after | How much of a video has to be watched, 80% at first |
 
 ## Good to know
 
 - The address must be https with a certificate Android trusts: PipePipe blocks plain http.
 - A sign-in page in front of Tiny Tiny RSS (SSO) can't work, basic auth can.
 - PipePipe stores plugin settings as plain text and includes them in its backups. Use an app password, not the main one.
+- Marking as read needs the watch history and playback positions of PipePipe to be on. The furthest saved position counts, so skipping ahead does too. On the first refresh, videos watched before are marked as read.
+- An article set back to unread stays unread until its video is started again.
+- Live videos have no length: they stay unread until marked as watched by hand.
 - What's New leaves out videos older than 13 weeks and shows 500 at most. They stay unread in Tiny Tiny RSS.
 - Tiny Tiny RSS gives the date a video was last edited, which can be later than when it came out. Lengths are not known until a video is opened.
 - A server that can't be reached leaves the list as it was.
@@ -58,7 +63,6 @@ CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plug
 
 ## To do
 
-- Mark a video as read once 80% of it was watched
 - Keep subscriptions and groups in step with Tiny Tiny RSS, both ways
 - Signed releases that PipePipe can install and update
 

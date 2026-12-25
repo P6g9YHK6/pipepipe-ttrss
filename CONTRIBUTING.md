@@ -12,7 +12,7 @@ See [Build](README.md#build) in the README.
 ./gradlew test pluginPackage    # must pass
 ```
 
-If the client changed, also run it against a real Tiny Tiny RSS with at least one YouTube feed that has unread videos. It only reads, nothing is marked as read:
+If the client changed, also run it against a real Tiny Tiny RSS with at least one YouTube feed that has unread videos. It only reads, nothing is marked as read unless `TTRSS_MARK_READ=1` is set too:
 
 ```bash
 TTRSS_URL=https://rss.example.org TTRSS_USER=me TTRSS_PASSWORD=app-password ./gradlew serverTest

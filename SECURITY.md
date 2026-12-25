@@ -15,7 +15,7 @@ Include the plugin, PipePipe and Tiny Tiny RSS versions, and steps to reproduce.
 Things that matter most:
 
 - The Tiny Tiny RSS and proxy passwords: sent anywhere but the configured server, or written to logs and error reports
-- Articles that make the plugin do something else than list a YouTube video
+- Articles that make the plugin do something else than list a YouTube video or mark it as read
 - Anything that changes or deletes feeds in Tiny Tiny RSS without being asked to
 
 Out of scope: the passwords being readable in PipePipe's settings and in its backups (PipePipe stores plugin settings as plain text, use an app password), other plugins (they all run with the rights of PipePipe), and attacks that need root or an unlocked phone.

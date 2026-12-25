@@ -60,8 +60,13 @@ jobs:
           cache: gradle
       - name: Start Tiny Tiny RSS
         run: scripts/test-server.sh "$RUNNER_TEMP/ttrss"
+      - name: Android platform
+        run: |
+          [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] ||
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
       - name: Client tests
         env:
+          TTRSS_MARK_READ: 1
           TTRSS_URL: http://127.0.0.1:8480
           TTRSS_USER: admin
           TTRSS_PASSWORD: test-pass

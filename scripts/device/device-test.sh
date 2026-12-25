@@ -25,6 +25,7 @@ exec > >(tee "$out/log.txt") 2>&1
 
 finish() {
   adb logcat -d > "$out/logcat.txt"
+  grep -E "TtrssPlugin" "$out/logcat.txt" | cut -c1-240
   [ -z "$proxy" ] || kill "$proxy" 2> /dev/null
 }
 trap finish EXIT
@@ -60,6 +61,31 @@ tap() { # <text on screen>, waits up to 20 s for it
 
 sql() { adb shell "sqlite3 $data/databases/newpipe.db \"$1\"" | tr -d '\r'; }
 
+watch() { # <title> <percent>: what PipePipe stores when a video of 100 seconds is paused there
+  adb shell "sqlite3 $data/databases/newpipe.db \"
+    update streams set duration = 100 where title = '$1';
+    insert or replace into stream_state select uid, $2 * 1000 from streams where title = '$1';
+    delete from stream_history where stream_id = (select uid from streams where title = '$1');
+    insert into stream_history select uid, $(date +%s%3N), 1 from streams where title = '$1';\""
+}
+
+unread() { python3 "$here/server.py" unread | paste -sd '|'; }
+
+wait_unread() { # <expected>: what is unread on the server once it is right, or after 40 s
+  local i value
+  for i in $(seq 20); do
+    value=$(unread)
+    [ "$value" != "$1" ] || break
+    sleep 2
+  done
+  echo "$value"
+}
+
+start_proxy() {
+  python3 "$here/https-proxy.py" "$work/server.pem" "$work/server.key" >> "$out/requests.txt" 2>&1 &
+  proxy=$!
+}
+
 wait_for() { # <expected> <query>: the value once it is right, or the last one after 40 s
   local i value
   for i in $(seq 20); do
@@ -81,8 +107,7 @@ openssl req -newkey rsa:2048 -nodes -subj "/CN=10.0.2.2" -keyout "$work/server.k
 printf 'subjectAltName=IP:10.0.2.2\nextendedKeyUsage=serverAuth\n' > "$work/ext"
 openssl x509 -req -in "$work/server.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" -CAcreateserial -days 30 \
   -extfile "$work/ext" -out "$work/server.pem" 2> /dev/null
-python3 "$here/https-proxy.py" "$work/server.pem" "$work/server.key" > "$out/requests.txt" 2>&1 &
-proxy=$!
+start_proxy
 
 adb root > /dev/null
 sleep 3
@@ -146,6 +171,23 @@ check "titles are kept" 1 "$(sql "select count(*) $feed where s.title = 'Été &
 sleep 3
 screen feed
 
+echo "== Read marks"
+watch 'Second video' 50
+watch 'Me at the zoo' 85
+check "a video watched to 85% is read, one at 50% is not" "A Short|Second video|Été & <hiver>" \
+  "$(wait_unread "A Short|Second video|Été & <hiver>")"
+python3 "$here/server.py" set-unread 'Me at the zoo'
+tap refreshIcon
+sleep 10
+check "an article set back to unread stays unread" "A Short|Me at the zoo|Second video|Été & <hiver>" "$(unread)"
+check "and is listed again" 4 "$(sql "select count(*) $feed")"
+watch 'Me at the zoo' 90
+check "until the video is watched again" "A Short|Second video|Été & <hiver>" \
+  "$(wait_unread "A Short|Second video|Été & <hiver>")"
+tap refreshIcon
+check "a read video leaves the list" 3 "$(wait_for 3 "select count(*) $feed")"
+screen feed-read
+
 echo "== Server unreachable"
 kill "$proxy"
 wait "$proxy" 2> /dev/null
@@ -155,7 +197,14 @@ tap refreshIcon
 sleep 20
 screen feed-offline
 echo "     last update $before, now $(sql "select group_concat(last_updated) from feed_last_updated")"
-check "the list stays as it was" 4 "$(sql "select count(*) $feed")"
+check "the list stays as it was" 3 "$(sql "select count(*) $feed")"
+watch 'A Short' 100
+sleep 6
+start_proxy
+sleep 1
+adb shell am force-stop $app
+launch
+check "what was watched offline is read later" "Second video|Été & <hiver>" "$(wait_unread "Second video|Été & <hiver>")"
 check "PipePipe did not crash" 0 "$(adb logcat -d | grep -c 'FATAL EXCEPTION')"
 sort "$out/requests.txt" | uniq -c
 exit $failed
