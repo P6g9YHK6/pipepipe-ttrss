@@ -144,6 +144,8 @@ check "PipePipe loads the plugin" 1 "$(adb logcat -d | grep -c 'PluginManager: L
 echo "== Subscriptions"
 screen start
 if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then tap OK; fi
+# SoundCloud is a plugin of its own, and PipePipe says that it is missing
+tap "DON'T SHOW AGAIN"
 own="from subscriptions where url like '%#ttrss'"
 groups="select group_concat(g.name || ':' || ifnull(s.name, '')) from (select * from feed_group order by sort_order) g
   left join feed_group_subscription_join j on j.group_id = g.uid left join subscriptions s on s.uid = j.subscription_id"
