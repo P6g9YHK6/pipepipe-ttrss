@@ -73,8 +73,10 @@ class ServerTest {
     }
 
     @Test
-    void aWrongPasswordIsExplained() {
+    void aWrongPasswordIsExplained() throws Exception {
         final TtrssException e = assertThrows(TtrssException.class, () -> client("wrong").feeds());
         assertTrue(e.getMessage().contains("app password"), e.getMessage());
+        // the server refuses the right password too for the next 5 seconds
+        Thread.sleep(6000);
     }
 }

@@ -131,13 +131,23 @@ class LibraryTest {
     void problemsAreExplained() {
         server.loginError = "API_DISABLED";
         assertTrue(message().contains("API access is off"));
-        server.loginError = "LOGIN_ERROR";
-        assertTrue(message().contains("app password"));
         server.status = 401;
         assertTrue(message().contains("proxy"));
         server.status = 200;
         server.page = "<html>Sign in</html>";
         assertTrue(message().contains("not from the Tiny Tiny RSS API"));
+    }
+
+    @Test
+    void aRefusedPasswordIsNotTriedForEveryChannel() throws Exception {
+        server.loginError = "LOGIN_ERROR";
+        for (int i = 0; i < 5; i++) {
+            assertTrue(message().contains("app password"));
+        }
+        assertEquals(List.of("login"), server.calls);
+        server.loginError = null;
+        preferences.with("password", "right");
+        library.channels();
     }
 
     private String message() {

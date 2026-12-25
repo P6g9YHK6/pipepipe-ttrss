@@ -16,17 +16,26 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /** Talks to the JSON API of Tiny Tiny RSS (https://tt-rss.org/docs/API-Reference.html). */
 final class TtrssClient {
     /** Every feed the user subscribed to, without labels and other virtual feeds. */
     private static final int ALL_REAL_FEEDS = -3;
+    private static final String LOGIN_ERROR = "LOGIN_ERROR";
     /** The most articles the API gives at once. */
     static final int PAGE = 200;
+    /**
+     * After a refused password, Tiny Tiny RSS refuses the right one too for 5 seconds, and starts
+     * over with every try. PipePipe loads many channels at once, so none may ask in the meantime.
+     */
+    private static final long PAUSE_AFTER_REFUSAL = TimeUnit.SECONDS.toNanos(10);
 
     private final Settings settings;
     private final Http http;
     private String session;
+    private boolean refused;
+    private long refusedAt;
 
     TtrssClient(final Settings settings, final Http http) {
         this.settings = settings;
@@ -90,11 +99,16 @@ final class TtrssClient {
     private synchronized String signIn(final String ended) throws IOException, ExtractionException {
         if (session == null || session.equals(ended)) {
             session = null;
+            if (refused && System.nanoTime() - refusedAt < PAUSE_AFTER_REFUSAL) {
+                throw new TtrssException(explain(LOGIN_ERROR));
+            }
             final JsonObject request = new JsonObject();
             request.put("user", settings.user);
             request.put("password", settings.password);
             final JsonObject answer = send("login", request);
             final String error = error(answer);
+            refused = LOGIN_ERROR.equals(error);
+            refusedAt = System.nanoTime();
             if (error != null) {
                 throw new TtrssException(explain(error));
             }
@@ -147,8 +161,9 @@ final class TtrssClient {
 
     private static String explain(final String error) {
         switch (error) {
-            case "LOGIN_ERROR":
-                return "Tiny Tiny RSS refused the user or app password in the plugin settings";
+            case LOGIN_ERROR:
+                return "Tiny Tiny RSS refused the user or app password in the plugin settings. "
+                        + "If they were just corrected, try again in 10 seconds";
             case "API_DISABLED":
                 return "API access is off: turn it on in the Tiny Tiny RSS preferences";
             default:
