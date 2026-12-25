@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#6b0f3c"/>
+  <rect x="21.67" y="36.00" width="56.70" height="5.67" fill="#ffffff"/>
+  <rect x="16.00" y="41.67" width="5.67" height="39.69" fill="#ffffff"/>
+  <rect x="78.37" y="41.67" width="5.67" height="39.69" fill="#ffffff"/>
+  <rect x="21.67" y="81.36" width="56.70" height="5.67" fill="#ffffff"/>
+  <rect x="27.34" y="87.03" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="67.03" y="87.03" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="47.19" y="30.33" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="41.52" y="24.66" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="52.85" y="24.66" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="35.84" y="18.99" width="5.67" height="5.67" fill="#ffffff"/>
+  <rect x="58.52" y="18.99" width="5.67" height="5.67" fill="#ffffff"/>
+  <circle cx="37.5" cy="73" r="4.2" fill="#ffa800"/>
+  <path d="M55.0 77.2A17.5 17.5 0 0 0 37.5 59.7V65.2A12 12 0 0 1 49.5 77.2Z" fill="#ff9000"/>
+  <path d="M66.0 77.2A28.5 28.5 0 0 0 37.5 48.7V54.2A23 23 0 0 1 60.5 77.2Z" fill="#ff6f00"/>
+</svg>

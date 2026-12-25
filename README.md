@@ -1,9 +1,11 @@
+<p align="center"><img src="assets/logo.svg" width="128" alt="pipepipe-ttrss logo: a pixel television with the feed symbol on its screen"></p>
+
 # pipepipe-ttrss
 
 [![ci](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml)
 [![PipePipe 5.7+](https://img.shields.io/badge/PipePipe-5.7%2B-c62828)](https://github.com/InfinityLoop1308/PipePipe)
 [![Tiny Tiny RSS](https://img.shields.io/badge/Tiny%20Tiny%20RSS-API%20level%2025-e07000)](https://tt-rss.org)
-[![License](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)
+[![License](https://img.shields.io/github/license/P6g9YHK6/pipepipe-ttrss)](LICENSE)
 
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
