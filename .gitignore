@@ -1,0 +1,17 @@
+# Build outputs
+build/
+.gradle/
+bin/
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.swp
+
+# Signing key and local settings, never commit
+signing.key
+*.pem
+local.properties
+.env

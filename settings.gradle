@@ -1,0 +1,5 @@
+plugins {
+    // downloads the JDK of the toolchain when it is missing
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+rootProject.name = 'pipepipe-ttrss'

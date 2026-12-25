@@ -1,0 +1,118 @@
+// Builds the plugin package PipePipe installs: a zip with plugin.json, the icon and classes.dex.
+//
+//   ./gradlew test             unit tests
+//   ./gradlew pluginPackage    build/plugin/pipepipe-ttrss-<versionCode>.ppp
+//   ./gradlew serverTest       checks the client against a real Tiny Tiny RSS (see CONTRIBUTING.md)
+
+plugins {
+    id 'java'
+}
+
+repositories {
+    google()
+    mavenCentral()
+    maven { url = 'https://jitpack.io' }
+}
+
+java {
+    // the extractor is compiled for Java 25
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+configurations {
+    d8
+    desugar
+}
+
+dependencies {
+    // PipePipe provides these at runtime: never bundled. The versions are the ones of PipePipe 5.7.1.
+    def host = [
+        'com.github.InfinityLoop1308.PipePipeExtractor:extractor:3f0e7424adbfa2656668c7055dcbfe7aa81f1b27',
+        'com.github.TeamNewPipe:nanojson:1d9e1aea9049fc9f85e68b43ba39fe7be1c1f751',
+        'com.google.code.findbugs:jsr305:3.0.2',
+    ]
+    host.each {
+        compileOnly it
+        testImplementation it
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    d8 'com.android.tools:r8:9.6.3'
+    // same version as PipePipe, so that java.time becomes the classes PipePipe carries
+    desugar 'com.android.tools:desugar_jdk_libs_configuration:2.1.5'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all,-classfile,-processing', '-Werror']
+}
+tasks.named('compileJava') { options.release = 17 }
+// lets the Java 17 plugin compile against the Java 25 extractor
+configurations.named('compileClasspath') {
+    attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
+}
+
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'server' }
+}
+
+tasks.register('serverTest', Test) {
+    description = 'Checks the client against the Tiny Tiny RSS named by TTRSS_URL, TTRSS_USER and TTRSS_PASSWORD'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'server' }
+    outputs.upToDateWhen { false }
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
+}
+
+def androidJar = providers.environmentVariable('ANDROID_JAR')
+    .orElse(providers.environmentVariable('ANDROID_HOME').map { "$it/platforms/android-36/android.jar" })
+
+def desugarConfig = tasks.register('desugarConfig', Sync) {
+    from({ zipTree(configurations.desugar.singleFile) }) { include 'META-INF/desugar/d8/desugar.json' }
+    into layout.buildDirectory.dir('desugar')
+}
+
+def cleanDex = tasks.register('cleanDex', Delete) {
+    delete layout.buildDirectory.dir('dex')
+}
+
+// minSdk 24, like PipePipe: a lower one would crash at runtime
+def dex = tasks.register('dex', JavaExec) {
+    dependsOn cleanDex
+    def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+    def out = layout.buildDirectory.dir('dex')
+    def json = layout.buildDirectory.file('desugar/META-INF/desugar/d8/desugar.json')
+    def hostClasses = configurations.named('compileClasspath')
+    inputs.file(jarFile)
+    inputs.files(desugarConfig)
+    inputs.files(hostClasses)
+    outputs.dir(out)
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = configurations.d8
+    mainClass = 'com.android.tools.r8.D8'
+    argumentProviders.add({
+        def a = ['--release', '--min-api', '24', '--output', out.get().asFile.path,
+                 '--desugared-lib', json.get().asFile.path, '--lib', androidJar.get()]
+        hostClasses.get().files.each { a += ['--classpath', it.path] }
+        a + [jarFile.get().asFile.path]
+    } as CommandLineArgumentProvider)
+    doFirst { out.get().asFile.mkdirs() }
+}
+
+tasks.register('pluginPackage', Zip) {
+    group = 'build'
+    description = 'Builds the unsigned .ppp package'
+    def manifest = new groovy.json.JsonSlurper().parse(file('src/main/resources/plugin.json'))
+    from('src/main/resources')
+    from(dex) { include 'classes.dex' }
+    from('LICENSE')
+    archiveFileName = "pipepipe-ttrss-${manifest.versionCode}.ppp"
+    destinationDirectory = layout.buildDirectory.dir('plugin')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('assemble') { dependsOn 'pluginPackage' }
