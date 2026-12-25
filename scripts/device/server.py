@@ -4,6 +4,7 @@
     server.py unread              titles of the unread videos, one per line
     server.py set-unread <title>  sets an article back to unread
     server.py unsubscribe <title> removes a feed
+    server.py videos <title>      number of videos of a feed: all, unread; nothing without the feed
 """
 import json
 import sys
@@ -27,6 +28,11 @@ elif sys.argv[1] == 'unsubscribe':
     for feed in call('getFeeds', sid=sid, cat_id=-3):
         if feed['title'] == sys.argv[2]:
             call('unsubscribeFeed', sid=sid, feed_id=feed['id'])
+elif sys.argv[1] == 'videos':
+    for feed in call('getFeeds', sid=sid, cat_id=-3):
+        if feed['title'] == sys.argv[2]:
+            articles = call('getHeadlines', sid=sid, feed_id=feed['id'], view_mode='all_articles', limit=200)
+            print(f"{len(articles)}, {sum(a['unread'] for a in articles)}")
 else:
     articles = call('getHeadlines', sid=sid, feed_id=-4, view_mode='all_articles', limit=200)
     ids = [str(a['id']) for a in articles if a['title'] == sys.argv[2]]

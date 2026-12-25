@@ -81,6 +81,16 @@ wait_unread() { # <expected>: what is unread on the server once it is right, or 
   echo "$value"
 }
 
+wait_videos() { # <expected>: "all, unread" of the new channel once it is right, or after 40 s
+  local i value
+  for i in $(seq 20); do
+    value=$(python3 "$here/server.py" videos 'New channel')
+    [ "$value" != "$1" ] || break
+    sleep 2
+  done
+  echo "$value"
+}
+
 start_proxy() {
   python3 "$here/https-proxy.py" "$work/server.pem" "$work/server.key" >> "$out/requests.txt" 2>&1 &
   proxy=$!
@@ -212,6 +222,21 @@ adb shell am force-stop $app
 launch
 check "a removed channel is removed" "Test channel" "$(wait_for "Test channel" "select group_concat(name) $own")"
 check "and its group too" "" "$(sql "$groups")"
+
+echo "== Changes in PipePipe"
+python3 "$here/server.py" set-unread 'A Short'
+sql "insert into subscriptions (service_id, url, name, notification_mode)
+  values (0, 'https://www.youtube.com/channel/UCtestchannel00000000000', 'From YouTube', 0);"
+adb shell am force-stop $app
+launch
+check "a YouTube subscription moves to Tiny Tiny RSS" "New channel|Test channel" \
+  "$(wait_for "New channel|Test channel" "select group_concat(name, '|') from (select name $own order by name)")"
+check "and is no longer one of YouTube" 0 "$(sql "select count(*) from subscriptions where service_id = 0")"
+check "its past videos are there and read" "2, 0" "$(wait_videos "2, 0")"
+check "other videos stay unread" "A Short" "$(unread)"
+sql "pragma foreign_keys = on; delete from subscriptions where name = 'New channel';"
+check "unsubscribing deletes the feed" "" "$(wait_videos "")"
+check "the other channel stays" "Test channel" "$(sql "select group_concat(name) $own")"
 check "the database is sound" "ok" "$(sql "pragma integrity_check; pragma foreign_key_check")"
 screen subscriptions-removed
 check "PipePipe did not crash" 0 "$(adb logcat -d | grep -c 'FATAL EXCEPTION')"

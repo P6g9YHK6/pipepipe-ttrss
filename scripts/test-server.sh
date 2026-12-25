@@ -4,7 +4,8 @@
 #
 #     scripts/test-server.sh <folder for the server>
 #
-# User admin, password test-pass. The feeds go straight into the database, no website is asked.
+# User admin, password test-pass. The feeds go straight into the database, and
+# test-plugin stands in for a channel to subscribe to.
 set -euo pipefail
 
 [ -n "${CI:-}" ] || { echo "Only meant for CI, see the comment at the top" >&2; exit 1; }
@@ -22,6 +23,9 @@ sudo -u postgres psql -q -c "create role ttrss login password 'ttrss'" -c "creat
 
 export TTRSS_DB_HOST=127.0.0.1 TTRSS_DB_PORT=5432 TTRSS_DB_USER=ttrss TTRSS_DB_NAME=ttrss TTRSS_DB_PASS=ttrss
 export TTRSS_SELF_URL_PATH=http://127.0.0.1:8480
+export TTRSS_PLUGINS="auth_internal, test_feed"
+mkdir -p "$dir/plugins.local/test_feed"
+cp "$here/test-plugin/init.php" "$dir/plugins.local/test_feed/"
 cd "$dir"
 php update.php --update-schema=force-yes
 php update.php --user-set-password admin:test-pass
