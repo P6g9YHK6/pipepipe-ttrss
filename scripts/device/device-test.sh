@@ -122,6 +122,9 @@ adb install -g "$apk" > /dev/null
 adb shell pm clear $app > /dev/null
 launch
 adb shell am force-stop $app
+sql "insert into subscriptions (uid, service_id, url, name, notification_mode) values (900, 1, 'https://soundcloud.com/x', 'Cloud', 0);
+  insert into feed_group (uid, name, icon_id, sort_order) values (900, 'Mine', 0, 0);
+  insert into feed_group_subscription_join values (900, 900);"
 adb exec-out cat "$data/shared_prefs/${app}_preferences.xml" > "$work/current.xml"
 python3 "$here/prepare.py" "$work/current.xml" "$here/../../src/main/resources/plugin.json" "$work"
 adb shell mkdir -p /data/local/tmp/in
@@ -132,35 +135,30 @@ adb shell "i=/data/local/tmp/in; p=$data/shared_prefs; cp \$i/preferences.xml \$
   cp \$i/plugins.xml \$p/plugins.xml; cp \$i/settings.xml \$p/plugin_$plugin.xml
   mkdir -p $data/files/plugins; cp \$i/test.ppp $data/files/plugins/test.ppp
   chown -R $uid:$uid \$p $data/files/plugins; chmod 660 \$p/*.xml; chmod 400 $data/files/plugins/test.ppp
-  restorecon -R $data"
+  chown $uid:$uid $data/databases/*; restorecon -R $data"
 adb logcat -c
 launch
 adb logcat -d | grep -E 'PluginManager: (Loaded|Failed)' | cut -c1-200
 check "PipePipe loads the plugin" 1 "$(adb logcat -d | grep -c 'PluginManager: Loaded')"
 
-echo "== Import"
+echo "== Subscriptions"
 screen start
 if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then tap OK; fi
-tap Subscriptions
-screen subscriptions-empty
-tap "Tiny Tiny RSS"
-screen import
-adb shell input text ttrss
-sleep 1
-screen import-typed
-tap IMPORT
-sleep 3
-screen import-confirm
-if python3 "$here/find.py" "$out/import-confirm.xml" OK > /dev/null; then tap OK; fi
-check "every YouTube channel becomes a subscription" 2 "$(wait_for 2 "select count(*) from subscriptions")"
-check "names are kept" "Canal numéro deux" "$(sql "select name from subscriptions where url like '%UCBJ%'")"
-screen imported
-
-echo "== What's New"
-adb shell am force-stop $app
-launch
+own="from subscriptions where url like '%#ttrss'"
+groups="select group_concat(g.name || ':' || ifnull(s.name, '')) from (select * from feed_group order by sort_order) g
+  left join feed_group_subscription_join j on j.group_id = g.uid left join subscriptions s on s.uid = j.subscription_id"
+check "every YouTube channel becomes a subscription by itself" 2 "$(wait_for 2 "select count(*) $own")"
+check "names are kept" "Canal numéro deux" "$(sql "select name $own and url like '%UCBJ%'")"
+check "groups are the categories, the one made by hand is gone" "L'été:Canal numéro deux" "$(sql "$groups")"
+check "a SoundCloud subscription stays" 1 "$(sql "select count(*) from subscriptions where uid = 900")"
+check "what was there before is in a backup" 1 \
+  "$(adb shell "cat /sdcard/Android/data/$app/files/ttrss-backups/*.json" | grep -c '"Mine"')"
 tap Subscriptions
 screen subscriptions
+check "PipePipe shows them without a restart" "Canal numéro deux|Cloud|Test channel" \
+  "$(grep -oE 'text="(Canal numéro deux|Cloud|Test channel)"' "$out/subscriptions.xml" | cut -d'"' -f2 | sort -u | paste -sd '|')"
+
+echo "== What's New"
 tap All
 tap refreshIcon
 feed="from feed f join streams s on s.uid = f.stream_id"
@@ -195,7 +193,7 @@ wait "$proxy" 2> /dev/null
 proxy=
 tap refreshIcon
 check "PipePipe notices that both channels failed" 2 \
-  "$(wait_for 2 "select count(*) from feed_last_updated where last_updated is null")"
+  "$(wait_for 2 "select count(*) from feed_last_updated where last_updated is null and subscription_id <> 900")"
 screen feed-offline
 check "the list stays as it was" 3 "$(sql "select count(*) $feed")"
 watch 'A Short' 100
@@ -205,6 +203,15 @@ sleep 1
 adb shell am force-stop $app
 launch
 check "what was watched offline is read later" "Second video|Été & <hiver>" "$(wait_unread "Second video|Été & <hiver>")"
+
+echo "== Changes in Tiny Tiny RSS"
+python3 "$here/server.py" unsubscribe 'Canal numéro deux'
+adb shell am force-stop $app
+launch
+check "a removed channel is removed" "Test channel" "$(wait_for "Test channel" "select group_concat(name) $own")"
+check "and its group too" "" "$(sql "$groups")"
+check "the database is sound" "ok" "$(sql "pragma integrity_check; pragma foreign_key_check")"
+screen subscriptions-removed
 check "PipePipe did not crash" 0 "$(adb logcat -d | grep -c 'FATAL EXCEPTION')"
 sort "$out/requests.txt" | uniq -c
 exit $failed

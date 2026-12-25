@@ -3,6 +3,7 @@
 
     server.py unread              titles of the unread videos, one per line
     server.py set-unread <title>  sets an article back to unread
+    server.py unsubscribe <title> removes a feed
 """
 import json
 import sys
@@ -22,6 +23,10 @@ sid = call('login', user='admin', password='test-pass')['session_id']
 if sys.argv[1] == 'unread':
     articles = call('getHeadlines', sid=sid, feed_id=-4, view_mode='unread', limit=200)
     print('\n'.join(sorted(a['title'] for a in articles if 'youtube.com' in a['link'])))
+elif sys.argv[1] == 'unsubscribe':
+    for feed in call('getFeeds', sid=sid, cat_id=-3):
+        if feed['title'] == sys.argv[2]:
+            call('unsubscribeFeed', sid=sid, feed_id=feed['id'])
 else:
     articles = call('getHeadlines', sid=sid, feed_id=-4, view_mode='all_articles', limit=200)
     ids = [str(a['id']) for a in articles if a['title'] == sys.argv[2]]

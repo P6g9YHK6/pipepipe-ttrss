@@ -7,6 +7,11 @@ insert into feed values
 insert into ttrss_feeds (owner_uid, title, feed_url, last_updated)
     select u.id, f.title, f.url, now() from feed f, ttrss_users u where u.login = 'admin' order by f.n;
 
+insert into ttrss_feed_categories (owner_uid, title) select id, 'L''été' from ttrss_users where login = 'admin';
+insert into ttrss_feed_categories (owner_uid, title) select id, 'Only a blog' from ttrss_users where login = 'admin';
+update ttrss_feeds set cat_id = (select id from ttrss_feed_categories where title = 'L''été') where title = 'Canal numéro deux';
+update ttrss_feeds set cat_id = (select id from ttrss_feed_categories where title = 'Only a blog') where title = 'A blog';
+
 create temp table article (n int, feed int, title text, link text, unread boolean);
 insert into article values
     (1, 1, 'Me at the zoo', 'https://www.youtube.com/watch?v=jNQXAC9IVRw', true),
