@@ -1,0 +1,57 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: Shown in PipePipe under Settings, Plugins.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: pipepipe
+    attributes:
+      label: PipePipe version
+      placeholder: "5.7.1"
+    validations:
+      required: true
+  - type: input
+    id: ttrss
+    attributes:
+      label: Tiny Tiny RSS version and how it runs
+      description: Shown in its preferences.
+      placeholder: 25.12, Docker image supahgreg/tt-rss
+    validations:
+      required: true
+  - type: dropdown
+    id: proxy
+    attributes:
+      label: What is in front of Tiny Tiny RSS?
+      options:
+        - Nothing, or a plain reverse proxy
+        - A proxy with basic auth
+        - A proxy with a sign-in page
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 7, Android 14
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What happened, and what you expected
+      description: Include the message PipePipe showed. Leave out addresses and passwords.
+    validations:
+      required: true

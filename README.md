@@ -1,0 +1,67 @@
+# pipepipe-ttrss
+
+[![ci](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml)
+[![PipePipe 5.7+](https://img.shields.io/badge/PipePipe-5.7%2B-c62828)](https://github.com/InfinityLoop1308/PipePipe)
+[![Tiny Tiny RSS](https://img.shields.io/badge/Tiny%20Tiny%20RSS-API%20level%2025-e07000)](https://tt-rss.org)
+[![License](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)
+
+PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
+
+> [!NOTE]
+> In development, no release yet. It lists channels and unread videos; marking them as read and syncing subscriptions by itself come next, see [To do](#to-do).
+
+## Quick start
+
+1. In Tiny Tiny RSS, turn on **Enable API** in the preferences and make an app password
+2. In PipePipe, open **Settings > Plugins**, install the plugin, restart, then fill in its settings
+3. In the subscriptions panel, pick **Import from > Tiny Tiny RSS**, type anything and import: every YouTube channel is now a subscription
+
+## Features
+
+- **One subscription per channel**: every YouTube feed in Tiny Tiny RSS (channel, playlist or user).
+- **Unread videos only**: What's New shows what is unread in Tiny Tiny RSS; a video read elsewhere disappears at the next refresh.
+- **Played by PipePipe's own YouTube service**: quality, SponsorBlock, resume and downloads work as usual.
+- **All unread videos on one page**: pick Tiny Tiny RSS in PipePipe's menu.
+
+## Configuration
+
+| Setting | What to enter |
+| --- | --- |
+| Tiny Tiny RSS address | For example `https://rss.example.org` |
+| User | The Tiny Tiny RSS user |
+| App password | Preferences, Personal data, App passwords |
+| Proxy user and password | Only when a proxy in front of Tiny Tiny RSS asks for basic auth |
+
+## Good to know
+
+- The address must be https with a certificate Android trusts: PipePipe blocks plain http.
+- A sign-in page in front of Tiny Tiny RSS (SSO) can't work, basic auth can.
+- PipePipe stores plugin settings as plain text and includes them in its backups. Use an app password, not the main one.
+- What's New leaves out videos older than 13 weeks and shows 500 at most. They stay unread in Tiny Tiny RSS.
+- Tiny Tiny RSS gives the date a video was last edited, which can be later than when it came out. Lengths are not known until a video is opened.
+- A server that can't be reached leaves the list as it was.
+
+## Build
+
+Needs the Android platform 36 (`ANDROID_HOME`, or `ANDROID_JAR` pointing at its `android.jar`). Gradle downloads the rest, Java 25 included.
+
+```bash
+./gradlew test             # unit tests
+./gradlew pluginPackage    # build/plugin/pipepipe-ttrss-<versionCode>.ppp, unsigned
+```
+
+CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plugin in PipePipe on an Android 9 emulator.
+
+## To do
+
+- Mark a video as read once 80% of it was watched
+- Keep subscriptions and groups in step with Tiny Tiny RSS, both ways
+- Signed releases that PipePipe can install and update
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. There is also a [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+[MPL-2.0](LICENSE)
