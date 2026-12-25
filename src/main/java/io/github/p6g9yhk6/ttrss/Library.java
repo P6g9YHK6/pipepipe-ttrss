@@ -1,0 +1,125 @@
+package io.github.p6g9yhk6.ttrss;
+
+import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.plugin.PluginPreferences;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** The YouTube channels of Tiny Tiny RSS and their unread videos. */
+final class Library {
+    /** What's New shows 500 videos at most. */
+    static final int MAX_VIDEOS = 500;
+    /** A refresh asks for every channel in a row: one list of feeds serves them all. */
+    private static final long FEEDS_KEPT_MS = 30_000;
+    private static final int ALL_ARTICLES = -4;
+
+    private final PluginPreferences preferences;
+    private final Http http;
+    private TtrssClient client;
+    private Map<String, Channel> channels;
+    private long channelsRead;
+
+    Library(final PluginPreferences preferences, final Http http) {
+        this.preferences = preferences;
+        this.http = http;
+        preferences.addChangeListener(key -> forget());
+    }
+
+    /** A channel can be in Tiny Tiny RSS more than once, for example under two addresses. */
+    static final class Channel {
+        final String id;
+        final String title;
+        final List<Feed> feeds = new ArrayList<>();
+
+        Channel(final String id, final String title) {
+            this.id = id;
+            this.title = title;
+        }
+    }
+
+    synchronized Map<String, Channel> channels() throws IOException, ExtractionException {
+        final long now = System.nanoTime() / 1_000_000;
+        if (channels == null || now - channelsRead > FEEDS_KEPT_MS) {
+            final Map<String, Channel> read = new LinkedHashMap<>();
+            for (final Feed feed : client().feeds()) {
+                final String id = YouTube.channelOfFeed(feed.feedUrl);
+                if (id != null) {
+                    Channel channel = read.get(id);
+                    if (channel == null) {
+                        channel = new Channel(id, feed.title);
+                        read.put(id, channel);
+                    }
+                    channel.feeds.add(feed);
+                }
+            }
+            channels = read;
+            channelsRead = now;
+        }
+        return channels;
+    }
+
+    Channel channel(final String id) throws IOException, ExtractionException {
+        final Channel channel = channels().get(id);
+        if (channel == null) {
+            throw new TtrssException("This channel is no longer in Tiny Tiny RSS");
+        }
+        return channel;
+    }
+
+    List<Article> unread(final Channel channel) throws IOException, ExtractionException {
+        final List<Article> articles = new ArrayList<>();
+        for (final Feed feed : channel.feeds) {
+            if (feed.unread > 0) {
+                articles.addAll(client().unread(feed.id, MAX_VIDEOS));
+            }
+        }
+        return videos(articles);
+    }
+
+    /** Unread videos of all channels together. */
+    List<Article> unread() throws IOException, ExtractionException {
+        final Set<Integer> feeds = new HashSet<>();
+        for (final Channel channel : channels().values()) {
+            for (final Feed feed : channel.feeds) {
+                feeds.add(feed.id);
+            }
+        }
+        final List<Article> articles = new ArrayList<>();
+        for (final Article article : client().unread(ALL_ARTICLES, MAX_VIDEOS)) {
+            if (feeds.contains(article.feedId)) {
+                articles.add(article);
+            }
+        }
+        return videos(articles);
+    }
+
+    /** Keeps the first article of each video, drops what is not a video. */
+    private static List<Article> videos(final List<Article> articles) {
+        final Map<String, Article> videos = new LinkedHashMap<>();
+        for (final Article article : articles) {
+            final String id = YouTube.videoId(article.link);
+            if (id != null && !videos.containsKey(id)) {
+                videos.put(id, article);
+            }
+        }
+        return new ArrayList<>(videos.values());
+    }
+
+    private synchronized TtrssClient client() throws TtrssException {
+        if (client == null) {
+            client = new TtrssClient(Settings.read(preferences), http);
+        }
+        return client;
+    }
+
+    private synchronized void forget() {
+        client = null;
+        channels = null;
+    }
+}

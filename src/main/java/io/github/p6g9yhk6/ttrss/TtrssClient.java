@@ -1,0 +1,174 @@
+package io.github.p6g9yhk6.ttrss;
+
+import com.grack.nanojson.JsonArray;
+import com.grack.nanojson.JsonObject;
+import com.grack.nanojson.JsonParser;
+import com.grack.nanojson.JsonParserException;
+import com.grack.nanojson.JsonWriter;
+
+import org.schabi.newpipe.extractor.downloader.Response;
+import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Talks to the JSON API of Tiny Tiny RSS (https://tt-rss.org/docs/API-Reference.html). */
+final class TtrssClient {
+    /** Every feed the user subscribed to, without labels and other virtual feeds. */
+    private static final int ALL_REAL_FEEDS = -3;
+    /** The most articles the API gives at once. */
+    static final int PAGE = 200;
+
+    private final Settings settings;
+    private final Http http;
+    private String session;
+
+    TtrssClient(final Settings settings, final Http http) {
+        this.settings = settings;
+        this.http = http;
+    }
+
+    List<Feed> feeds() throws IOException, ExtractionException {
+        final JsonObject request = new JsonObject();
+        request.put("cat_id", ALL_REAL_FEEDS);
+        final List<Feed> feeds = new ArrayList<>();
+        for (final Object o : array(call("getFeeds", request))) {
+            final JsonObject feed = (JsonObject) o;
+            feeds.add(new Feed(feed.getInt("id"), feed.getString("title", ""),
+                    feed.getString("feed_url", ""), feed.getInt("unread", 0)));
+        }
+        return feeds;
+    }
+
+    /** Unread articles of a feed, newest first, at most {@code max}. */
+    List<Article> unread(final int feedId, final int max) throws IOException, ExtractionException {
+        final List<Article> articles = new ArrayList<>();
+        while (articles.size() < max) {
+            final JsonObject request = new JsonObject();
+            request.put("feed_id", feedId);
+            request.put("view_mode", "unread");
+            request.put("order_by", "feed_dates");
+            request.put("limit", PAGE);
+            request.put("skip", articles.size());
+            final JsonArray page = array(call("getHeadlines", request));
+            for (final Object o : page) {
+                final JsonObject article = (JsonObject) o;
+                articles.add(new Article(article.getInt("id"), number(article.get("feed_id")),
+                        article.getString("title", ""), article.getString("link", ""),
+                        article.getString("author", ""), article.getString("feed_title", ""),
+                        article.getLong("updated", 0)));
+            }
+            if (page.size() < PAGE) {
+                break;
+            }
+        }
+        return articles.size() > max ? articles.subList(0, max) : articles;
+    }
+
+    /** Runs one API call, signing in first when there is no session or it ended. */
+    private Object call(final String op, final JsonObject request) throws IOException, ExtractionException {
+        final String used = signIn(null);
+        request.put("sid", used);
+        JsonObject answer = send(op, request);
+        if ("NOT_LOGGED_IN".equals(error(answer))) {
+            request.put("sid", signIn(used));
+            answer = send(op, request);
+        }
+        final String error = error(answer);
+        if (error != null) {
+            throw new TtrssException(explain(error));
+        }
+        return answer.get("content");
+    }
+
+    /** One session for all threads: PipePipe loads several channels at the same time. */
+    private synchronized String signIn(final String ended) throws IOException, ExtractionException {
+        if (session == null || session.equals(ended)) {
+            session = null;
+            final JsonObject request = new JsonObject();
+            request.put("user", settings.user);
+            request.put("password", settings.password);
+            final JsonObject answer = send("login", request);
+            final String error = error(answer);
+            if (error != null) {
+                throw new TtrssException(explain(error));
+            }
+            session = answer.getObject("content").getString("session_id");
+        }
+        return session;
+    }
+
+    private JsonObject send(final String op, final JsonObject request) throws IOException, ExtractionException {
+        request.put("op", op);
+        final Map<String, List<String>> headers = new HashMap<>();
+        headers.put("Content-Type", Collections.singletonList("application/json"));
+        if (!settings.proxyUser.isEmpty()) {
+            headers.put("Authorization", Collections.singletonList("Basic " + Base64.encode(
+                    (settings.proxyUser + ":" + settings.proxyPassword).getBytes(StandardCharsets.UTF_8))));
+        }
+        final Response response = http.post(settings.url + "/api/", headers,
+                JsonWriter.string(request).getBytes(StandardCharsets.UTF_8));
+        switch (response.responseCode()) {
+            case 200:
+                break;
+            case 401:
+            case 403:
+                throw new TtrssException("The proxy in front of Tiny Tiny RSS refused access: "
+                        + "check the proxy user and password in the plugin settings");
+            case 404:
+                throw new TtrssException("No Tiny Tiny RSS at " + settings.url);
+            default:
+                throw new TtrssException("Tiny Tiny RSS answered with error " + response.responseCode());
+        }
+        try {
+            final JsonObject answer = JsonParser.object().from(response.responseBody());
+            if (answer.has("status") && answer.has("content")) {
+                return answer;
+            }
+        } catch (final JsonParserException e) {
+            throw new TtrssException("The answer is not from the Tiny Tiny RSS API: "
+                    + "check the address, and that no sign-in page is in front of it", e);
+        }
+        throw new TtrssException("The answer is not from the Tiny Tiny RSS API: check the address");
+    }
+
+    private static String error(final JsonObject answer) {
+        if (answer.getInt("status", 0) == 0) {
+            return null;
+        }
+        final Object content = answer.get("content");
+        return content instanceof JsonObject ? ((JsonObject) content).getString("error", "unknown") : "unknown";
+    }
+
+    private static String explain(final String error) {
+        switch (error) {
+            case "LOGIN_ERROR":
+                return "Tiny Tiny RSS refused the user or app password in the plugin settings";
+            case "API_DISABLED":
+                return "API access is off: turn it on in the Tiny Tiny RSS preferences";
+            default:
+                return "Tiny Tiny RSS answered with the error " + error;
+        }
+    }
+
+    private static JsonArray array(final Object content) throws TtrssException {
+        if (content instanceof JsonArray) {
+            return (JsonArray) content;
+        }
+        throw new TtrssException("Unexpected answer from Tiny Tiny RSS");
+    }
+
+    /** Some versions send feed ids as text. */
+    private static int number(final Object value) {
+        try {
+            return value == null ? 0 : (int) Double.parseDouble(value.toString());
+        } catch (final NumberFormatException e) {
+            return 0;
+        }
+    }
+}

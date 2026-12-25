@@ -1,0 +1,34 @@
+{
+  "pluginId": "io.github.p6g9yhk6.ttrss",
+  "name": "Tiny Tiny RSS",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "apiVersion": "1.3",
+  "author": "P6g9YHK6",
+  "entryClass": "io.github.p6g9yhk6.ttrss.TtrssPlugin",
+  "issueUrl": "https://github.com/P6g9YHK6/pipepipe-ttrss/issues",
+  "description": "Unread YouTube videos from Tiny Tiny RSS as PipePipe subscriptions.",
+  "icon": "icon.png",
+  "settings": [
+    {
+      "key": "url",
+      "type": "string",
+      "title": "Tiny Tiny RSS address",
+      "summary": "For example https://rss.example.org. It must be https with a trusted certificate."
+    },
+    { "key": "user", "type": "string", "title": "User" },
+    {
+      "key": "password",
+      "type": "string",
+      "title": "App password",
+      "summary": "Made in Tiny Tiny RSS under Preferences, Personal data, App passwords. Stored and shown as plain text."
+    },
+    {
+      "key": "proxy_user",
+      "type": "string",
+      "title": "Proxy user",
+      "summary": "Only if a proxy in front of Tiny Tiny RSS asks for a user and password (basic auth)."
+    },
+    { "key": "proxy_password", "type": "string", "title": "Proxy password" }
+  ]
+}

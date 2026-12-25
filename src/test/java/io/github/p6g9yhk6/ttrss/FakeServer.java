@@ -1,0 +1,130 @@
+package io.github.p6g9yhk6.ttrss;
+
+import com.grack.nanojson.JsonArray;
+import com.grack.nanojson.JsonObject;
+import com.grack.nanojson.JsonParser;
+import com.grack.nanojson.JsonParserException;
+import com.grack.nanojson.JsonWriter;
+
+import org.schabi.newpipe.extractor.downloader.Response;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/** Answers like the API of Tiny Tiny RSS (classes/API.php, API level 25). */
+final class FakeServer implements Http {
+    final JsonArray feeds = new JsonArray();
+    final JsonArray articles = new JsonArray();
+    final List<String> calls = new ArrayList<>();
+    Map<String, List<String>> headers;
+    String url;
+    String loginError;
+    /** Set to answer with this instead, as a proxy or a wrong address would. */
+    int status = 200;
+    String page;
+    boolean down;
+    private int sessions;
+
+    FakeServer feed(final int id, final String title, final String feedUrl, final int unread) {
+        final JsonObject o = new JsonObject();
+        o.put("id", id);
+        o.put("title", title);
+        o.put("feed_url", feedUrl);
+        o.put("unread", unread);
+        feeds.add(o);
+        return this;
+    }
+
+    FakeServer article(final int id, final int feed, final String link) {
+        final JsonObject o = new JsonObject();
+        o.put("id", id);
+        // text, as the API does for articles
+        o.put("feed_id", "" + feed);
+        o.put("title", "Article " + id);
+        o.put("link", link);
+        o.put("author", "Author " + feed);
+        o.put("feed_title", "Feed " + feed);
+        o.put("updated", 1_700_000_000L + id);
+        articles.add(o);
+        return this;
+    }
+
+    void endSessions() {
+        sessions++;
+    }
+
+    @Override
+    public synchronized Response post(final String to, final Map<String, List<String>> sent, final byte[] body)
+            throws IOException {
+        if (down) {
+            throw new IOException("unreachable");
+        }
+        url = to;
+        headers = sent;
+        if (status != 200 || page != null) {
+            return respond(status, page == null ? "" : page);
+        }
+        final JsonObject request;
+        try {
+            request = JsonParser.object().from(new String(body, StandardCharsets.UTF_8));
+        } catch (final JsonParserException e) {
+            throw new IOException(e);
+        }
+        final String op = request.getString("op");
+        calls.add(op);
+        if ("login".equals(op)) {
+            if (loginError != null) {
+                return error(loginError);
+            }
+            sessions++;
+            final JsonObject content = new JsonObject();
+            content.put("session_id", "s" + sessions);
+            return ok(content);
+        }
+        if (!("s" + sessions).equals(request.getString("sid"))) {
+            return error("NOT_LOGGED_IN");
+        }
+        if ("getFeeds".equals(op)) {
+            return ok(feeds);
+        }
+        final int feed = request.getInt("feed_id");
+        final int skip = request.getInt("skip");
+        final JsonArray found = new JsonArray();
+        int seen = 0;
+        for (final Object o : articles) {
+            if (feed == -4 || ("" + feed).equals(((JsonObject) o).getString("feed_id"))) {
+                if (seen++ >= skip && found.size() < Math.min(200, request.getInt("limit"))) {
+                    found.add(o);
+                }
+            }
+        }
+        return ok(found);
+    }
+
+    private Response ok(final Object content) {
+        return answer(0, content);
+    }
+
+    private Response error(final String code) {
+        final JsonObject content = new JsonObject();
+        content.put("error", code);
+        return answer(1, content);
+    }
+
+    private Response answer(final int state, final Object content) {
+        final JsonObject o = new JsonObject();
+        o.put("seq", 0);
+        o.put("status", state);
+        o.put("content", content);
+        return respond(200, JsonWriter.string(o));
+    }
+
+    private Response respond(final int code, final String body) {
+        return new Response(code, "", Collections.emptyMap(), body,
+                body.getBytes(StandardCharsets.UTF_8), url);
+    }
+}
