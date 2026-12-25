@@ -1,0 +1,136 @@
+# Unit tests, the client against a real Tiny Tiny RSS, and the plugin in PipePipe on an emulator.
+name: ci
+
+on:
+  push:
+    paths-ignore: ['*.md', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
+  pull_request:
+    paths-ignore: ['*.md', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Android platform
+        run: |
+          [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] ||
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+      - name: Tests and package
+        run: ./gradlew test pluginPackage --console=plain
+      - name: Summary
+        if: always()
+        run: python3 scripts/test-summary.py build/test-results/test >> "$GITHUB_STEP_SUMMARY"
+      - name: Test reports and unsigned package
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: |
+            build/plugin/
+            build/reports/tests/
+          retention-days: 14
+
+  # The client against a real Tiny Tiny RSS
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Start Tiny Tiny RSS
+        run: scripts/test-server.sh "$RUNNER_TEMP/ttrss"
+      - name: Client tests
+        env:
+          TTRSS_URL: http://127.0.0.1:8480
+          TTRSS_USER: admin
+          TTRSS_PASSWORD: test-pass
+        run: ./gradlew serverTest --console=plain
+      - name: Summary
+        if: always()
+        run: python3 scripts/test-summary.py build/test-results/serverTest >> "$GITHUB_STEP_SUMMARY"
+
+  # The plugin in the PipePipe release it supports, set up like a phone: https and basic auth
+  device:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 30
+    env:
+      PIPEPIPE: 5.7.1
+      PIPEPIPE_SHA256: a941b8d249344c6a8c2bec6aac07985505b559571312b615f8e670bba112c0c2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: build
+      - name: Get PipePipe
+        run: |
+          curl -sSfL --retry 3 -o pipepipe.apk "https://github.com/InfinityLoop1308/PipePipe/releases/download/v$PIPEPIPE/PipePipe_$PIPEPIPE-x86_64-release.apk"
+          echo "$PIPEPIPE_SHA256  pipepipe.apk" | sha256sum -c
+      - name: Start Tiny Tiny RSS
+        run: scripts/test-server.sh "$RUNNER_TEMP/ttrss"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Import and list the unread videos
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: scripts/device/device-test.sh pipepipe.apk build/plugin/*.ppp
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### PipePipe $PIPEPIPE on Android 9"
+            echo '```'
+            grep -E '^(ok |FAIL)' device-test-out/log.txt 2>/dev/null || echo "No log, the test did not start"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: device-test
+          path: device-test-out
+          retention-days: 14
+
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint (with shellcheck on the run steps)
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color

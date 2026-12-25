@@ -1,0 +1,33 @@
+version: 2
+
+# PRs on Monday morning, minor and patch updates grouped so a week of bumps is one PR.
+# dependabot-merge.yml merges them once ci passed on them.
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    groups:
+      gradle:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # these follow the PipePipe release the plugin supports, moved by hand
+      - dependency-name: 'com.github.InfinityLoop1308.PipePipeExtractor:*'
+      - dependency-name: 'com.github.TeamNewPipe:nanojson'
+      - dependency-name: 'com.android.tools:desugar_jdk_libs_configuration'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
