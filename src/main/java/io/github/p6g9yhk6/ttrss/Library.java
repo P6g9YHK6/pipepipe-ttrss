@@ -5,6 +5,7 @@ import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,7 @@ final class Library {
     private final PluginPreferences preferences;
     private final Http http;
     private final ReadMarks marks;
+    private final Newcomers newcomers;
     private TtrssClient client;
     private Map<String, Channel> channels;
     private long channelsRead;
@@ -31,6 +33,7 @@ final class Library {
         this.preferences = preferences;
         this.http = http;
         this.marks = marks;
+        this.newcomers = new Newcomers(preferences);
         preferences.addChangeListener(key -> {
             if (isSetting(key)) {
                 // on the main thread, which must not wait for a request to end
@@ -53,7 +56,7 @@ final class Library {
 
     /** @return false for what the plugin itself stores next to the settings */
     static boolean isSetting(final String key) {
-        return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key);
+        return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key) && !Newcomers.ADDED.equals(key);
     }
 
     /** @return whether the settings are filled in, there is nothing to report before that */
@@ -69,6 +72,81 @@ final class Library {
 
     List<Category> categories() throws IOException, ExtractionException {
         return client().categories();
+    }
+
+    /** The channels as they are on the server right now. */
+    synchronized Map<String, Channel> currentChannels() throws IOException, ExtractionException {
+        channels = null;
+        return channels();
+    }
+
+    /** Subscribes to a channel in Tiny Tiny RSS. Its videos up to now count as read. */
+    void add(final String channel) throws IOException, ExtractionException {
+        // first, in case the answer gets lost
+        newcomers.add(channel);
+        try {
+            if (!client().subscribe(YouTube.feed(channel))) {
+                newcomers.remove(channel);
+            }
+        } catch (final TtrssException e) {
+            newcomers.remove(channel);
+            throw e;
+        }
+    }
+
+    void remove(final Channel channel) throws IOException, ExtractionException {
+        for (final Feed feed : channel.feeds) {
+            client().unsubscribe(feed.id);
+        }
+        newcomers.remove(channel.id);
+    }
+
+    /** Has the server load the videos of channels that were just added. */
+    void load(final Collection<String> added) throws IOException, ExtractionException {
+        final Map<String, Channel> all = channels();
+        for (final String id : added) {
+            if (all.containsKey(id)) {
+                for (final Feed feed : all.get(id).feeds) {
+                    client().update(feed.id);
+                }
+            }
+        }
+        if (!added.isEmpty()) {
+            currentChannels();
+        }
+    }
+
+    /** Marks the past videos of added channels as read, as far as the server has them by now. */
+    void settleNewcomers() throws IOException, ExtractionException {
+        for (final String id : newcomers.channels()) {
+            final Channel channel = channels().get(id);
+            if (channel != null) {
+                unread(channel);
+            }
+        }
+    }
+
+    /** The server loads all past videos of a feed at once, so this is over when the first are there. */
+    private List<Article> withoutPast(final Channel channel, final List<Article> articles)
+            throws IOException, ExtractionException {
+        final long added = newcomers.added(channel.id);
+        if (added == 0) {
+            return articles;
+        }
+        final List<Article> left = new ArrayList<>();
+        final List<Integer> past = new ArrayList<>();
+        for (final Article article : articles) {
+            if (article.updated < added) {
+                past.add(article.id);
+            } else {
+                left.add(article);
+            }
+        }
+        if (!past.isEmpty()) {
+            client().markRead(past);
+            newcomers.remove(channel.id);
+        }
+        return left;
     }
 
     synchronized Map<String, Channel> channels() throws IOException, ExtractionException {
@@ -108,11 +186,12 @@ final class Library {
                 articles.addAll(client().unread(feed.id, MAX_VIDEOS));
             }
         }
-        return videos(marks.markWatched(client(), articles));
+        return videos(marks.markWatched(client(), withoutPast(channel, articles)));
     }
 
     /** Unread videos of all channels together. */
     List<Article> unread() throws IOException, ExtractionException {
+        settleNewcomers();
         final Set<Integer> feeds = new HashSet<>();
         for (final Channel channel : channels().values()) {
             for (final Feed feed : channel.feeds) {

@@ -10,7 +10,10 @@ interface Database {
     /** @return the rows, every value as text */
     List<String[]> query(String sql) throws TtrssException;
 
-    /** Runs all statements or, when one fails, none. Refuses versions of the database it does not know. */
+    /** @throws TtrssException when this version of the database is not known, so nothing may be written to it */
+    void checkVersion() throws TtrssException;
+
+    /** Runs all statements or, when one fails, none. */
     void write(List<String> statements) throws TtrssException;
 
     static String quote(final String text) {

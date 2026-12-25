@@ -22,6 +22,9 @@ final class YouTube {
     private static final Pattern PAGE = Pattern.compile(
             "^https://www\\.youtube\\.com/(?:(channel|user)/|(playlist)\\?list=)([\\w.-]+)" + MARK + "$");
 
+    private static final Pattern CHANNEL = Pattern.compile(
+            "^https?://(?:www\\.|m\\.)?youtube\\.com/(channel/UC[\\w-]{22}|user/[\\w.-]+)/?$");
+
     private YouTube() { }
 
     /** @return the channel of a YouTube feed address, null for any other feed */
@@ -38,6 +41,20 @@ final class YouTube {
             default:
                 return "user/" + m.group(2);
         }
+    }
+
+    /** @return the address of the feed YouTube has for a channel */
+    static String feed(final String channel) {
+        final int slash = channel.indexOf('/');
+        final String kind = channel.substring(0, slash);
+        return SITE + "feeds/videos.xml?" + ("user".equals(kind) ? kind : kind + "_id") + "="
+                + channel.substring(slash + 1);
+    }
+
+    /** @return the channel of a subscription to PipePipe's own YouTube service, null when it has no feed */
+    static String channelOfPage(final String url) {
+        final Matcher m = CHANNEL.matcher(url);
+        return m.find() ? m.group(1) : null;
     }
 
     /** @return the page of a channel on youtube.com */

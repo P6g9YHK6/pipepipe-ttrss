@@ -29,6 +29,9 @@ final class FakeServer implements Http {
     int status = 200;
     String page;
     boolean down;
+    boolean refuseFeeds;
+    /** Set to have new feeds stay empty until load() is called. */
+    boolean slow;
     private int sessions;
 
     FakeServer feed(final int id, final String title, final String feedUrl, final int unread) {
@@ -71,6 +74,19 @@ final class FakeServer implements Http {
         return this;
     }
 
+    /** Gives a feed one video from the past and one from the future. */
+    void load(final int feedId) {
+        final int id = 10 * feedId;
+        article(id, feedId, "https://www.youtube.com/watch?v=pastvideo" + (10 + feedId % 90));
+        article(id + 1, feedId, "https://www.youtube.com/watch?v=nextvideo" + (10 + feedId % 90));
+        ((JsonObject) articles.get(articles.size() - 1)).put("updated", System.currentTimeMillis() / 1000 + 1000);
+        for (final Object feed : feeds) {
+            if (((JsonObject) feed).getInt("id") == feedId) {
+                ((JsonObject) feed).put("unread", 2);
+            }
+        }
+    }
+
     void endSessions() {
         sessions++;
     }
@@ -111,6 +127,25 @@ final class FakeServer implements Http {
         }
         if ("getCategories".equals(op)) {
             return ok(categories);
+        }
+        if ("subscribeToFeed".equals(op)) {
+            final String feedUrl = request.getString("feed_url");
+            final JsonObject state = new JsonObject();
+            state.put("code", refuseFeeds ? 5 : 1);
+            state.put("message", "404 Not Found");
+            if (!refuseFeeds) {
+                feed(100 + feeds.size(), "New " + feeds.size(), feedUrl, 0);
+            }
+            final JsonObject content = new JsonObject();
+            content.put("status", state);
+            return ok(content);
+        }
+        if ("unsubscribeFeed".equals(op)) {
+            feeds.removeIf(f -> ((JsonObject) f).getInt("id") == request.getInt("feed_id"));
+            return ok(new JsonObject());
+        }
+        if ("getHeadlines".equals(op) && request.getBoolean("force_update", false) && !slow) {
+            load(request.getInt("feed_id"));
         }
         if ("updateArticle".equals(op)) {
             // only "set unread to false" is known here

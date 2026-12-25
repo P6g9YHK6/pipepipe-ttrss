@@ -12,7 +12,7 @@
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
 > [!NOTE]
-> In development, no release yet. It follows the channels, categories and unread videos of Tiny Tiny RSS; changing subscriptions from PipePipe comes next, see [To do](#to-do).
+> In development, no release yet. Everything planned for the first release works in the tests; see [To do](#to-do).
 
 ## Quick start
 
@@ -24,6 +24,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 
 - **One subscription per channel**: every YouTube feed in Tiny Tiny RSS (channel, playlist or user).
 - **Categories are channel groups**: channels added, renamed, moved or removed in Tiny Tiny RSS change the same way in PipePipe.
+- **Subscriptions go both ways**: subscribe to a YouTube channel in PipePipe and it moves to Tiny Tiny RSS with its past videos marked as read; unsubscribe and its feed is deleted there.
 - **Unread videos only**: What's New shows what is unread in Tiny Tiny RSS; a video read elsewhere disappears at the next refresh. PipePipe refreshes a channel every 5 minutes at most, see "Feed update threshold" in its settings.
 - **Watched means read**: at 80% of a video (adjustable), or with PipePipe's "Mark as watched", its article is marked as read. What is watched without a connection is sent later.
 - **Played by PipePipe's own YouTube service**: quality, SponsorBlock, resume and downloads work as usual.
@@ -44,6 +45,10 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 - The address must be https with a certificate Android trusts: PipePipe blocks plain http.
 - A sign-in page in front of Tiny Tiny RSS (SSO) can't work, basic auth can.
 - Tiny Tiny RSS decides the channel groups: **groups made in PipePipe are removed**, the ones holding SoundCloud or other channels too. Those subscriptions stay.
+- **The first sync moves every YouTube subscription of PipePipe to Tiny Tiny RSS**, without its channel group. Channels under an `@name` address stay as they are, and so do channels Tiny Tiny RSS refuses.
+- Unsubscribing deletes the feed with its articles in Tiny Tiny RSS; starred ones are kept there.
+- When more than 3 channels disappear from PipePipe at once, or all of them, nothing is deleted in Tiny Tiny RSS and they come back. Unsubscribe from many in Tiny Tiny RSS.
+- After subscribing on a YouTube page, that page offers **Subscribe** again: the subscription is now the one of this plugin.
 - Before anything is removed, subscriptions and groups are saved to `Android/data/InfinityLoop1309.NewPipeEnhanced/files/ttrss-backups`. PipePipe can read the subscriptions back with **Import from > Previous export**.
 - Subscriptions and groups are written to PipePipe's database, which is no official plugin interface. When a new PipePipe changes that database, syncing stops with a message until the plugin is updated; listing and reading go on.
 - Changes in Tiny Tiny RSS arrive when PipePipe starts, and every 5 to 30 minutes while it is used.
@@ -68,7 +73,6 @@ CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plug
 
 ## To do
 
-- Subscribing and unsubscribing in PipePipe also changes Tiny Tiny RSS
 - Signed releases that PipePipe can install and update
 
 ## Contributing

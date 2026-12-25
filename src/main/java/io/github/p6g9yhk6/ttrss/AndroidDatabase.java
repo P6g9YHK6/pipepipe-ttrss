@@ -58,12 +58,17 @@ final class AndroidDatabase implements Database {
     }
 
     @Override
-    public void write(final List<String> statements) throws TtrssException {
+    public void checkVersion() throws TtrssException {
         final int version = version();
         if (version != KNOWN_VERSION) {
             throw new TtrssException("This PipePipe version is not known yet (database " + version
                     + "): subscriptions are not synced until the plugin is updated");
         }
+    }
+
+    @Override
+    public void write(final List<String> statements) throws TtrssException {
+        checkVersion();
         try {
             final Class<?> manager = Class.forName("org.schabi.newpipe.local.feed.FeedDatabaseManager");
             final Field field = manager.getDeclaredField("database");
@@ -99,6 +104,10 @@ final class AndroidDatabase implements Database {
         @Override
         public List<String[]> query(final String sql) {
             return Collections.emptyList();
+        }
+
+        @Override
+        public void checkVersion() {
         }
 
         @Override

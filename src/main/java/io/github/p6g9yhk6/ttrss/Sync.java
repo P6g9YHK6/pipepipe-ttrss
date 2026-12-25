@@ -5,12 +5,14 @@ import com.grack.nanojson.JsonParser;
 import com.grack.nanojson.JsonParserException;
 import com.grack.nanojson.JsonWriter;
 
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,11 +23,18 @@ import java.util.Set;
  * Keeps PipePipe's subscriptions and channel groups the same as in Tiny Tiny RSS: one subscription
  * per YouTube channel, one group per category that has any. Subscriptions of other services are
  * left alone, but not the groups they are in.
+ *
+ * <p>Tiny Tiny RSS decides, with two exceptions: a channel subscribed to in PipePipe since the
+ * last sync is added there, and one unsubscribed from is removed there.</p>
  */
 final class Sync {
     /** The channels of the last sync. Not a setting, stored next to them. */
     static final String SYNCED = "synced_channels";
     private static final long PAUSE_MS = 5 * 60_000;
+    /** More at once is a restored backup or lost data, not somebody tapping "Unsubscribe". */
+    private static final int MOST_AT_ONCE = 3;
+    /** After as many refused channels in a row, the server has a problem and not the channels. */
+    private static final int MOST_REFUSED = 3;
 
     interface Backup {
         void save(String export) throws IOException;
@@ -36,7 +45,11 @@ final class Sync {
     private final Database database;
     private final Library library;
     private final Backup backup;
-    private long lastSync = Long.MIN_VALUE;
+    private long lastSync;
+    /** The channels in PipePipe after the last sync, null when it failed. */
+    private Set<String> seen;
+    /** Channels Tiny Tiny RSS did not take. They stay with YouTube until PipePipe starts again. */
+    private final Set<String> refused = new HashSet<>();
 
     Sync(final int serviceId, final PluginPreferences preferences, final Database database,
          final Library library, final Backup backup) {
@@ -52,20 +65,134 @@ final class Sync {
         if (!library.configured() || !database.ready()) {
             return;
         }
+        // before the server is changed too
+        database.checkVersion();
         final Panel panel = Panel.read(database);
+        final Set<String> local = channels(panel).keySet();
+        final Set<String> wanted = youTubeChannels(panel);
+        wanted.removeAll(refused);
         final long now = System.nanoTime() / 1_000_000;
+        if (wanted.isEmpty() && local.equals(seen) && now - lastSync < PAUSE_MS) {
+            return;
+        }
+        seen = null;
         final Set<String> synced = synced();
-        if (lastSync != Long.MIN_VALUE && now - lastSync < PAUSE_MS && channels(panel).keySet().equals(synced)) {
+        Map<String, Library.Channel> channels = library.currentChannels();
+        if (channels.isEmpty() && (synced == null ? wanted.isEmpty() : !synced.isEmpty())) {
+            // rather a wrong user or a new server than every channel gone
+            seen = local;
+            lastSync = now;
             return;
         }
-        final Map<String, Library.Channel> channels = library.channels();
-        if (channels.isEmpty()) {
-            // nothing to show for it: rather a wrong user or a new server than every channel gone
-            return;
+
+        final List<String> problems = new ArrayList<>();
+        boolean changed = false;
+        if (synced != null) {
+            wanted.addAll(subscribedAgain(local, synced, channels.keySet()));
+            changed = removeUnsubscribed(local, synced, wanted, channels, problems);
         }
-        mirror(panel, channels, library.categories(), synced == null);
-        remember(channels.keySet());
+        wanted.removeAll(channels.keySet());
+        final Set<String> added = add(wanted, problems);
+        if (changed || !added.isEmpty()) {
+            channels = library.currentChannels();
+        }
+        if (!channels.isEmpty() || synced != null) {
+            mirror(panel, channels, library.categories(), synced == null);
+        }
+
+        // what was there or is there now: one that could not be written must not look unsubscribed later
+        final Set<String> after = channels(Panel.read(database)).keySet();
+        final Set<String> done = new LinkedHashSet<>(local);
+        done.retainAll(channels.keySet());
+        done.addAll(after);
+        remember(done);
+        seen = after;
         lastSync = now;
+
+        library.load(added);
+        library.settleNewcomers();
+        if (!problems.isEmpty()) {
+            throw new TtrssException(String.join(". ", problems));
+        }
+    }
+
+    /** Subscriptions of this plugin that are new: somebody took back an "Unsubscribe". */
+    private static Set<String> subscribedAgain(final Set<String> local, final Set<String> synced,
+                                               final Set<String> onServer) {
+        final Set<String> again = new LinkedHashSet<>(local);
+        again.removeAll(synced);
+        again.removeAll(onServer);
+        return again.size() > MOST_AT_ONCE ? new LinkedHashSet<>() : again;
+    }
+
+    /** Deletes the feeds of channels unsubscribed from in PipePipe. The others come back with the mirror. */
+    private boolean removeUnsubscribed(final Set<String> local, final Set<String> synced, final Set<String> wanted,
+                                       final Map<String, Library.Channel> channels, final List<String> problems)
+            throws IOException, ExtractionException {
+        final Set<String> gone = new LinkedHashSet<>(synced);
+        gone.removeAll(local);
+        final boolean suspicious = gone.size() > MOST_AT_ONCE || (local.isEmpty() && synced.size() > 1);
+        gone.removeAll(wanted);
+        gone.retainAll(channels.keySet());
+        if (gone.isEmpty()) {
+            return false;
+        }
+        if (suspicious) {
+            problems.add(gone.size() + " channels disappeared from PipePipe at once and were brought back."
+                    + " To unsubscribe from many, use Tiny Tiny RSS");
+            return false;
+        }
+        for (final String channel : gone) {
+            library.remove(channels.get(channel));
+        }
+        return true;
+    }
+
+    /** @return the channels Tiny Tiny RSS took */
+    private Set<String> add(final Set<String> wanted, final List<String> problems)
+            throws IOException, ExtractionException {
+        final Set<String> added = new LinkedHashSet<>();
+        int inARow = 0;
+        int failed = 0;
+        String reason = "";
+        for (final String channel : wanted) {
+            if (inARow == MOST_REFUSED) {
+                refused.add(channel);
+                failed++;
+                continue;
+            }
+            try {
+                library.add(channel);
+                added.add(channel);
+                inARow = 0;
+            } catch (final TtrssException e) {
+                refused.add(channel);
+                failed++;
+                inARow++;
+                reason = e.getMessage();
+            }
+        }
+        if (failed > 0) {
+            problems.add(failed + (failed == 1 ? " channel" : " channels")
+                    + " could not be added to Tiny Tiny RSS (" + reason + ")");
+        }
+        return added;
+    }
+
+    private static String youTubeChannel(final Panel.Subscription subscription) {
+        return subscription.serviceId == ServiceList.YouTube.getServiceId()
+                ? YouTube.channelOfPage(subscription.url) : null;
+    }
+
+    private static Set<String> youTubeChannels(final Panel panel) {
+        final Set<String> channels = new LinkedHashSet<>();
+        for (final Panel.Subscription subscription : panel.subscriptions.values()) {
+            final String channel = youTubeChannel(subscription);
+            if (channel != null) {
+                channels.add(channel);
+            }
+        }
+        return channels;
     }
 
     private void mirror(final Panel panel, final Map<String, Library.Channel> channels,
@@ -86,8 +213,10 @@ final class Sync {
             }
         }
         for (final Panel.Subscription subscription : panel.subscriptions.values()) {
+            final String youTube = youTubeChannel(subscription);
             if (subscription.serviceId == serviceId
-                    && !channels.containsKey(String.valueOf(YouTube.channelOfSubscription(subscription.url)))) {
+                    ? !channels.containsKey(String.valueOf(YouTube.channelOfSubscription(subscription.url)))
+                    : youTube != null && channels.containsKey(youTube)) {
                 removals.add("delete from subscriptions where uid = " + subscription.uid);
             }
         }

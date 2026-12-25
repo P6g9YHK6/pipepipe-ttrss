@@ -98,6 +98,36 @@ final class TtrssClient {
         return articles.size() > max ? articles.subList(0, max) : articles;
     }
 
+    /** @return whether the feed is new; false when it was there already */
+    boolean subscribe(final String feedUrl) throws IOException, ExtractionException {
+        final JsonObject request = new JsonObject();
+        request.put("feed_url", feedUrl);
+        request.put("category_id", 0);
+        final Object content = call("subscribeToFeed", request);
+        final JsonObject status = content instanceof JsonObject
+                ? ((JsonObject) content).getObject("status", new JsonObject()) : new JsonObject();
+        final int code = status.getInt("code", -1);
+        if (code != 0 && code != 1) {
+            throw new TtrssException(status.getString("message", "error " + code));
+        }
+        return code == 1;
+    }
+
+    void unsubscribe(final int feedId) throws IOException, ExtractionException {
+        final JsonObject request = new JsonObject();
+        request.put("feed_id", feedId);
+        call("unsubscribeFeed", request);
+    }
+
+    /** Has the server load a feed now instead of at its next round. */
+    void update(final int feedId) throws IOException, ExtractionException {
+        final JsonObject request = new JsonObject();
+        request.put("feed_id", feedId);
+        request.put("force_update", true);
+        request.put("limit", 1);
+        call("getHeadlines", request);
+    }
+
     void markRead(final Collection<Integer> articleIds) throws IOException, ExtractionException {
         final StringBuilder ids = new StringBuilder();
         for (final int id : articleIds) {

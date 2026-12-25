@@ -54,4 +54,19 @@ class YouTubeTest {
     void otherLinksAreNotVideos(final String link) {
         assertNull(YouTube.videoId(link));
     }
+
+    @Test
+    void feedAddressesCanBeReadBack() {
+        for (final String channel : new String[]{"channel/UC4QobU6STFB0P71PMvOGN5A", "playlist/PL1", "user/some.one"}) {
+            assertEquals(channel, YouTube.channelOfFeed(YouTube.feed(channel)));
+        }
+    }
+
+    @Test
+    void channelsOfPipePipeAreKnown() {
+        assertEquals("channel/UC4QobU6STFB0P71PMvOGN5A",
+                YouTube.channelOfPage("https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A"));
+        assertNull(YouTube.channelOfPage("https://www.youtube.com/@name"));
+        assertNull(YouTube.channelOfPage("https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A#ttrss"));
+    }
 }

@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
 
-/** Subscriptions and groups as they were before the plugin removed any of them, the last ten times. */
+/** Subscriptions and groups as they were before the plugin removed any: the very first ones, and the last nine. */
 final class Backups implements Sync.Backup {
     private static final int KEPT = 10;
     private final File folder;
@@ -32,7 +32,7 @@ final class Backups implements Sync.Backup {
         final File[] all = folder.listFiles((dir, file) -> file.startsWith("subscriptions-"));
         if (all != null) {
             Arrays.sort(all);
-            for (int i = 0; i < all.length - KEPT; i++) {
+            for (int i = 1; i <= all.length - KEPT; i++) {
                 if (!all[i].delete()) {
                     throw new IOException("Cannot delete " + all[i]);
                 }

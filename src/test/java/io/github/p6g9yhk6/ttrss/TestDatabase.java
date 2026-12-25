@@ -14,6 +14,7 @@ final class TestDatabase implements Database {
     private final Connection connection;
     boolean ready = true;
     boolean refuse;
+    boolean unknown;
     int writes;
 
     TestDatabase() {
@@ -79,9 +80,16 @@ final class TestDatabase implements Database {
     }
 
     @Override
+    public void checkVersion() throws TtrssException {
+        if (unknown) {
+            throw new TtrssException("unknown version");
+        }
+    }
+
+    @Override
     public void write(final List<String> statements) throws TtrssException {
         if (refuse) {
-            throw new TtrssException("unknown version");
+            throw new TtrssException("disk full");
         }
         writes++;
         run(statements.toArray(new String[0]));
