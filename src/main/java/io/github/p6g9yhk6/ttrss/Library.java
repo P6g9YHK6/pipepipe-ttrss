@@ -32,7 +32,7 @@ final class Library {
         this.http = http;
         this.marks = marks;
         preferences.addChangeListener(key -> {
-            if (!ReadMarks.SENT.equals(key)) {
+            if (isSetting(key)) {
                 // on the main thread, which must not wait for a request to end
                 settingsChanged = true;
             }
@@ -49,6 +49,26 @@ final class Library {
             this.id = id;
             this.title = title;
         }
+    }
+
+    /** @return false for what the plugin itself stores next to the settings */
+    static boolean isSetting(final String key) {
+        return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key);
+    }
+
+    /** @return whether the settings are filled in, there is nothing to report before that */
+    boolean configured() {
+        for (final String key : new String[]{"url", "user", "password"}) {
+            final String value = preferences.getString(key);
+            if (value == null || value.trim().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    List<Category> categories() throws IOException, ExtractionException {
+        return client().categories();
     }
 
     synchronized Map<String, Channel> channels() throws IOException, ExtractionException {

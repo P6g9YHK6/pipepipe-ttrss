@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,9 +53,24 @@ final class TtrssClient {
         for (final Object o : array(call("getFeeds", request))) {
             final JsonObject feed = (JsonObject) o;
             feeds.add(new Feed(feed.getInt("id"), feed.getString("title", ""),
-                    feed.getString("feed_url", ""), feed.getInt("unread", 0)));
+                    feed.getString("feed_url", ""), feed.getInt("unread", 0), feed.getInt("cat_id", 0)));
         }
         return feeds;
+    }
+
+    /** The categories made by the user, in their order. */
+    List<Category> categories() throws IOException, ExtractionException {
+        final List<Category> categories = new ArrayList<>();
+        for (final Object o : array(call("getCategories", new JsonObject()))) {
+            final JsonObject category = (JsonObject) o;
+            final int id = number(category.get("id"));
+            // the others are "Uncategorized", "Special" and "Labels"
+            if (id > 0) {
+                categories.add(new Category(id, category.getString("title", ""), category.getInt("order_id", 0)));
+            }
+        }
+        categories.sort(Comparator.comparingInt((Category c) -> c.order).thenComparing(c -> c.title));
+        return categories;
     }
 
     /** Unread articles of a feed, newest first, at most {@code max}. */

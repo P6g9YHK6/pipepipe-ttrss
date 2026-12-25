@@ -18,13 +18,13 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Runs the plugin's work while PipePipe is alive: shortly after its database changed. */
+/** Runs the plugin's work while PipePipe is alive: at the start, after its database changed, and now and then. */
 final class Background {
     private static final String TAG = "TtrssPlugin";
-    private static final String DATABASE = "newpipe.db";
     /** PipePipe writes several times in a row, for example when a video starts. */
     private static final long SETTLE_SECONDS = 2;
     private static final long RETRY_SECONDS = 300;
+    private static final long REPEAT_SECONDS = 1800;
     /** Android forgets an observer nobody holds on to. */
     private static Background running;
 
@@ -33,7 +33,7 @@ final class Background {
     }
 
     private final Application app;
-    private final Work work;
+    private final Work[] all;
     private final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(task -> {
         final Thread t = new Thread(task, TAG);
         t.setDaemon(true);
@@ -44,25 +44,22 @@ final class Background {
     private final Set<String> told = new HashSet<>();
     private final FileObserver observer;
 
-    private Background(final Application app, final Work work) {
+    private Background(final Application app, final Work... all) {
         this.app = app;
-        this.work = work;
-        this.observer = observe(app.getDatabasePath(DATABASE).getParentFile());
+        this.all = all;
+        this.observer = observe(app.getDatabasePath(AndroidDatabase.NAME).getParentFile());
     }
 
-    static void start(final Application app, final Work work) {
-        running = new Background(app, work);
+    static Background start(final Application app, final Work... all) {
+        running = new Background(app, all);
         running.observer.startWatching();
-        running.soon();
+        running.thread.scheduleWithFixedDelay(running::soon, 0, REPEAT_SECONDS, TimeUnit.SECONDS);
+        return running;
     }
 
     /** The plugin interface has no context, and none is needed for anything but this class. */
     static Application app() throws ReflectiveOperationException {
         return (Application) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
-    }
-
-    static File database(final Application app) {
-        return app.getDatabasePath(DATABASE);
     }
 
     // the replacement needs Android 10
@@ -72,14 +69,14 @@ final class Background {
             @Override
             public void onEvent(final int event, final String file) {
                 // the database itself and its journal, not the shared memory file that reading touches
-                if (file != null && file.startsWith(DATABASE) && !file.endsWith("-shm")) {
+                if (file != null && file.startsWith(AndroidDatabase.NAME) && !file.endsWith("-shm")) {
                     soon();
                 }
             }
         };
     }
 
-    private void soon() {
+    void soon() {
         if (waiting.compareAndSet(false, true)) {
             thread.schedule(this::run, SETTLE_SECONDS, TimeUnit.SECONDS);
         }
@@ -87,14 +84,16 @@ final class Background {
 
     private void run() {
         waiting.set(false);
-        try {
-            work.run();
-        } catch (final IOException e) {
-            Log.i(TAG, "Server not reachable, trying again later: " + e);
-            thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);
-        } catch (final Exception e) {
-            Log.w(TAG, "Sync failed", e);
-            tell(e.getMessage());
+        for (final Work work : all) {
+            try {
+                work.run();
+            } catch (final IOException e) {
+                Log.i(TAG, "Trying again later: " + e);
+                thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);
+            } catch (final Exception e) {
+                Log.w(TAG, "Sync failed", e);
+                tell(e.getMessage());
+            }
         }
     }
 

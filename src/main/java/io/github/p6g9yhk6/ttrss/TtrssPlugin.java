@@ -7,8 +7,9 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.plugin.PipePipePlugin;
 import org.schabi.newpipe.extractor.plugin.PluginContext;
+import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 
-import java.util.Collections;
+import java.io.File;
 
 import javax.annotation.Nonnull;
 
@@ -21,15 +22,23 @@ public final class TtrssPlugin implements PipePipePlugin {
         try {
             app = Background.app();
         } catch (final ReflectiveOperationException e) {
-            Log.w("TtrssPlugin", "No application: videos are not marked as read", e);
+            Log.w("TtrssPlugin", "No application: nothing is synced", e);
         }
-        final History history = app == null ? percent -> Collections.emptyMap()
-                : new PipePipeHistory(Background.database(app), serviceId);
-        final ReadMarks marks = new ReadMarks(context.getPreferences(), history);
-        final Library library = new Library(context.getPreferences(),
+        final PluginPreferences preferences = context.getPreferences();
+        final Database database = app == null ? AndroidDatabase.NONE : new AndroidDatabase(app);
+        final ReadMarks marks = new ReadMarks(preferences, new PipePipeHistory(database, serviceId));
+        final Library library = new Library(preferences,
                 (url, headers, body) -> NewPipe.getDownloader().post(url, headers, body), marks);
         if (app != null) {
-            Background.start(app, () -> marks.send(library));
+            final File shared = app.getExternalFilesDir(null);
+            final Sync sync = new Sync(serviceId, preferences, database, library,
+                    new Backups(new File(shared == null ? app.getFilesDir() : shared, "ttrss-backups")));
+            final Background background = Background.start(app, () -> marks.send(library), sync::run);
+            preferences.addChangeListener(key -> {
+                if (Library.isSetting(key)) {
+                    background.soon();
+                }
+            });
         }
         return new TtrssService(serviceId, library);
     }

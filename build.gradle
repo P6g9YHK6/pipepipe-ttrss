@@ -41,6 +41,8 @@ dependencies {
     // for reading the history and the messages, only in the classes that touch Android
     compileOnly files(androidJar)
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+    // the database code runs on the tables of PipePipe
+    testImplementation 'org.xerial:sqlite-jdbc:3.55.0.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     d8 'com.android.tools:r8:9.6.3'

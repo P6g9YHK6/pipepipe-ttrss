@@ -19,6 +19,7 @@ import java.util.Map;
 final class FakeServer implements Http {
     final JsonArray feeds = new JsonArray();
     final JsonArray articles = new JsonArray();
+    final JsonArray categories = new JsonArray();
     final List<Integer> read = new ArrayList<>();
     final List<String> calls = new ArrayList<>();
     Map<String, List<String>> headers;
@@ -37,6 +38,22 @@ final class FakeServer implements Http {
         o.put("feed_url", feedUrl);
         o.put("unread", unread);
         feeds.add(o);
+        return this;
+    }
+
+    FakeServer category(final int id, final String title, final int order, final int... feedIds) {
+        final JsonObject o = new JsonObject();
+        o.put("id", id);
+        o.put("title", title);
+        o.put("order_id", order);
+        categories.add(o);
+        for (final Object feed : feeds) {
+            for (final int feedId : feedIds) {
+                if (((JsonObject) feed).getInt("id") == feedId) {
+                    ((JsonObject) feed).put("cat_id", id);
+                }
+            }
+        }
         return this;
     }
 
@@ -91,6 +108,9 @@ final class FakeServer implements Http {
         }
         if ("getFeeds".equals(op)) {
             return ok(feeds);
+        }
+        if ("getCategories".equals(op)) {
+            return ok(categories);
         }
         if ("updateArticle".equals(op)) {
             // only "set unread to false" is known here
