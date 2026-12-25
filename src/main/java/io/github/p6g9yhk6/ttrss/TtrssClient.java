@@ -60,8 +60,11 @@ final class TtrssClient {
 
     /** The categories made by the user, in their order. */
     List<Category> categories() throws IOException, ExtractionException {
+        final JsonObject request = new JsonObject();
+        // new channels may go to one without feeds
+        request.put("include_empty", true);
         final List<Category> categories = new ArrayList<>();
-        for (final Object o : array(call("getCategories", new JsonObject()))) {
+        for (final Object o : array(call("getCategories", request))) {
             final JsonObject category = (JsonObject) o;
             final int id = number(category.get("id"));
             // the others are "Uncategorized", "Special" and "Labels"

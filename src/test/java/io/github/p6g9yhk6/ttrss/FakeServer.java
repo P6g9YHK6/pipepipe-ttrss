@@ -126,7 +126,15 @@ final class FakeServer implements Http {
             return ok(feeds);
         }
         if ("getCategories".equals(op)) {
-            return ok(categories);
+            final JsonArray listed = new JsonArray();
+            for (final Object category : categories) {
+                final int id = ((JsonObject) category).getInt("id");
+                if (request.getBoolean("include_empty", false)
+                        || feeds.stream().anyMatch(f -> ((JsonObject) f).getInt("cat_id") == id)) {
+                    listed.add(category);
+                }
+            }
+            return ok(listed);
         }
         if ("subscribeToFeed".equals(op)) {
             final String feedUrl = request.getString("feed_url");
