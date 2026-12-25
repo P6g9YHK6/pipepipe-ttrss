@@ -135,6 +135,7 @@ final class FakeServer implements Http {
             state.put("message", "404 Not Found");
             if (!refuseFeeds) {
                 feed(100 + feeds.size(), "New " + feeds.size(), feedUrl, 0);
+                ((JsonObject) feeds.get(feeds.size() - 1)).put("cat_id", request.getInt("category_id"));
             }
             final JsonObject content = new JsonObject();
             content.put("status", state);

@@ -99,10 +99,10 @@ final class TtrssClient {
     }
 
     /** @return whether the feed is new; false when it was there already */
-    boolean subscribe(final String feedUrl) throws IOException, ExtractionException {
+    boolean subscribe(final String feedUrl, final int categoryId) throws IOException, ExtractionException {
         final JsonObject request = new JsonObject();
         request.put("feed_url", feedUrl);
-        request.put("category_id", 0);
+        request.put("category_id", categoryId);
         final Object content = call("subscribeToFeed", request);
         final JsonObject status = content instanceof JsonObject
                 ? ((JsonObject) content).getObject("status", new JsonObject()) : new JsonObject();

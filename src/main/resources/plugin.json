@@ -44,6 +44,12 @@
         { "value": "95", "title": "95%" }
       ],
       "default": "80"
+    },
+    {
+      "key": "category",
+      "type": "string",
+      "title": "Category for new channels",
+      "summary": "Where channels subscribed to in PipePipe go. It must exist in Tiny Tiny RSS; empty means Uncategorized."
     }
   ]
 }

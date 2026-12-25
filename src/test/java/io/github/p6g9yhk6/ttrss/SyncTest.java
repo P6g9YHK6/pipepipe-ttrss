@@ -312,4 +312,22 @@ class SyncTest {
         assertThrows(TtrssException.class, () -> sync.run());
         assertEquals(calls, server.calls.size());
     }
+
+    @Test
+    void newChannelsGoToTheChosenCategory() throws Exception {
+        server.category(5, "PipePipe", 0);
+        preferences.with("category", " pipepipe ");
+        subscribe(50, 0, 1);
+        sync.run();
+        assertEquals("PipePipe|New 3", database.text(GROUPS));
+    }
+
+    @Test
+    void aMissingCategoryIsReportedAndTheChannelStillAdded() throws Exception {
+        preferences.with("category", "Nope");
+        subscribe(50, 0, 1);
+        final TtrssException e = assertThrows(TtrssException.class, () -> sync.run());
+        assertTrue(e.getMessage().contains("Nope"), e.getMessage());
+        assertEquals("Anna's, Bea, New 3", database.text(NAMES));
+    }
 }

@@ -39,6 +39,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 | App password | Preferences, Personal data, App passwords |
 | Proxy user and password | Only when a proxy in front of Tiny Tiny RSS asks for basic auth |
 | Mark as read after | How much of a video has to be watched, 80% at first |
+| Category for new channels | An existing category for channels subscribed to in PipePipe; empty for none |
 
 ## Good to know
 

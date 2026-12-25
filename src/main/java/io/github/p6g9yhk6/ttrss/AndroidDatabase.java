@@ -64,22 +64,44 @@ final class AndroidDatabase implements Database {
             throw new TtrssException("This PipePipe version is not known yet (database " + version
                     + "): subscriptions are not synced until the plugin is updated");
         }
+        try {
+            new Connection();
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            throw new TtrssException("This PipePipe version is not known yet:"
+                    + " subscriptions are not synced until the plugin is updated", e);
+        }
     }
 
     @Override
     public void write(final List<String> statements) throws TtrssException {
         checkVersion();
         try {
+            new Connection().run(statements);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            throw new TtrssException("Subscriptions could not be written to PipePipe", e);
+        }
+    }
+
+    /** PipePipe's own connection. Fails when a new PipePipe has it in another place. */
+    private final class Connection {
+        private final Object room;
+        private final Object connection;
+        private final Method execute;
+        private final Method transaction;
+
+        Connection() throws ReflectiveOperationException {
             final Class<?> manager = Class.forName("org.schabi.newpipe.local.feed.FeedDatabaseManager");
             final Field field = manager.getDeclaredField("database");
             field.setAccessible(true);
-            final Object room = field.get(manager.getConstructor(Context.class).newInstance(app));
-            final Object connection = Class.forName("androidx.sqlite.db.SupportSQLiteOpenHelper")
-                    .getMethod("getWritableDatabase")
+            room = field.get(manager.getConstructor(Context.class).newInstance(app));
+            connection = Class.forName("androidx.sqlite.db.SupportSQLiteOpenHelper").getMethod("getWritableDatabase")
                     .invoke(room.getClass().getMethod("getOpenHelper").invoke(room));
-            final Method execute = Class.forName("androidx.sqlite.db.SupportSQLiteDatabase")
-                    .getMethod("execSQL", String.class);
-            final Runnable all = () -> {
+            execute = Class.forName("androidx.sqlite.db.SupportSQLiteDatabase").getMethod("execSQL", String.class);
+            transaction = room.getClass().getMethod("runInTransaction", Runnable.class);
+        }
+
+        void run(final List<String> statements) throws ReflectiveOperationException {
+            transaction.invoke(room, (Runnable) () -> {
                 try {
                     for (final String statement : statements) {
                         execute.invoke(connection, statement);
@@ -87,10 +109,7 @@ final class AndroidDatabase implements Database {
                 } catch (final ReflectiveOperationException e) {
                     throw new IllegalStateException(e);
                 }
-            };
-            room.getClass().getMethod("runInTransaction", Runnable.class).invoke(room, all);
-        } catch (final ReflectiveOperationException | RuntimeException e) {
-            throw new TtrssException("Subscriptions could not be written to PipePipe", e);
+            });
         }
     }
 

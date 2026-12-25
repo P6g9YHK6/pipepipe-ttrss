@@ -74,6 +74,20 @@ final class Library {
         return client().categories();
     }
 
+    /** @return the id of the category chosen for new channels, 0 for none */
+    int categoryForNew() throws IOException, ExtractionException {
+        final String title = preferences.getString("category");
+        if (title == null || title.trim().isEmpty()) {
+            return 0;
+        }
+        for (final Category category : categories()) {
+            if (category.title.equalsIgnoreCase(title.trim())) {
+                return category.id;
+            }
+        }
+        throw new TtrssException("There is no category \"" + title.trim() + "\" in Tiny Tiny RSS for new channels");
+    }
+
     /** The channels as they are on the server right now. */
     synchronized Map<String, Channel> currentChannels() throws IOException, ExtractionException {
         channels = null;
@@ -81,11 +95,11 @@ final class Library {
     }
 
     /** Subscribes to a channel in Tiny Tiny RSS. Its videos up to now count as read. */
-    void add(final String channel) throws IOException, ExtractionException {
+    void add(final String channel, final int categoryId) throws IOException, ExtractionException {
         // first, in case the answer gets lost
         newcomers.add(channel);
         try {
-            if (!client().subscribe(YouTube.feed(channel))) {
+            if (!client().subscribe(YouTube.feed(channel), categoryId)) {
                 newcomers.remove(channel);
             }
         } catch (final TtrssException e) {

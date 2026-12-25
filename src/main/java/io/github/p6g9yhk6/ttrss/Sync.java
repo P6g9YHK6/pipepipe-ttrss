@@ -152,6 +152,15 @@ final class Sync {
     private Set<String> add(final Set<String> wanted, final List<String> problems)
             throws IOException, ExtractionException {
         final Set<String> added = new LinkedHashSet<>();
+        if (wanted.isEmpty()) {
+            return added;
+        }
+        int category = 0;
+        try {
+            category = library.categoryForNew();
+        } catch (final TtrssException e) {
+            problems.add(e.getMessage());
+        }
         int inARow = 0;
         int failed = 0;
         String reason = "";
@@ -162,7 +171,7 @@ final class Sync {
                 continue;
             }
             try {
-                library.add(channel);
+                library.add(channel, category);
                 added.add(channel);
                 inARow = 0;
             } catch (final TtrssException e) {

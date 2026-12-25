@@ -232,6 +232,7 @@ launch
 check "a YouTube subscription moves to Tiny Tiny RSS" "New channel|Test channel" \
   "$(wait_for "New channel|Test channel" "select group_concat(name, '|') from (select name $own order by name)")"
 check "and is no longer one of YouTube" 0 "$(sql "select count(*) from subscriptions where service_id = 0")"
+check "it is in the group of the chosen category" "L'été:New channel" "$(sql "$groups")"
 check "its past videos are there and read" "2, 0" "$(wait_videos "2, 0")"
 check "other videos stay unread" "A Short" "$(unread)"
 sql "pragma foreign_keys = on; delete from subscriptions where name = 'New channel';"
