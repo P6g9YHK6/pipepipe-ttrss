@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +24,8 @@ final class TtrssClient {
     /** Every feed the user subscribed to, without labels and other virtual feeds. */
     private static final int ALL_REAL_FEEDS = -3;
     private static final String LOGIN_ERROR = "LOGIN_ERROR";
+    private static final int SET_TO_FALSE = 0;
+    private static final int UNREAD = 2;
     /** The most articles the API gives at once. */
     static final int PAGE = 200;
     /**
@@ -77,6 +80,18 @@ final class TtrssClient {
             }
         }
         return articles.size() > max ? articles.subList(0, max) : articles;
+    }
+
+    void markRead(final Collection<Integer> articleIds) throws IOException, ExtractionException {
+        final StringBuilder ids = new StringBuilder();
+        for (final int id : articleIds) {
+            ids.append(ids.length() == 0 ? "" : ",").append(id);
+        }
+        final JsonObject request = new JsonObject();
+        request.put("article_ids", ids.toString());
+        request.put("mode", SET_TO_FALSE);
+        request.put("field", UNREAD);
+        call("updateArticle", request);
     }
 
     /** Runs one API call, signing in first when there is no session or it ended. */

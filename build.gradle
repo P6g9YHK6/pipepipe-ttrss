@@ -24,6 +24,9 @@ configurations {
     desugar
 }
 
+def androidJar = providers.environmentVariable('ANDROID_JAR')
+    .orElse(providers.environmentVariable('ANDROID_HOME').map { "$it/platforms/android-36/android.jar" })
+
 dependencies {
     // PipePipe provides these at runtime: never bundled. The versions are the ones of PipePipe 5.7.1.
     def host = [
@@ -35,6 +38,8 @@ dependencies {
         compileOnly it
         testImplementation it
     }
+    // for reading the history and the messages, only in the classes that touch Android
+    compileOnly files(androidJar)
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
@@ -67,9 +72,6 @@ tasks.register('serverTest', Test) {
     testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 
-def androidJar = providers.environmentVariable('ANDROID_JAR')
-    .orElse(providers.environmentVariable('ANDROID_HOME').map { "$it/platforms/android-36/android.jar" })
-
 def desugarConfig = tasks.register('desugarConfig', Sync) {
     from({ zipTree(configurations.desugar.singleFile) }) { include 'META-INF/desugar/d8/desugar.json' }
     into layout.buildDirectory.dir('desugar')
@@ -96,7 +98,7 @@ def dex = tasks.register('dex', JavaExec) {
     argumentProviders.add({
         def a = ['--release', '--min-api', '24', '--output', out.get().asFile.path,
                  '--desugared-lib', json.get().asFile.path, '--lib', androidJar.get()]
-        hostClasses.get().files.each { a += ['--classpath', it.path] }
+        hostClasses.get().files.findAll { it.name != 'android.jar' }.each { a += ['--classpath', it.path] }
         a + [jarFile.get().asFile.path]
     } as CommandLineArgumentProvider)
     doFirst { out.get().asFile.mkdirs() }

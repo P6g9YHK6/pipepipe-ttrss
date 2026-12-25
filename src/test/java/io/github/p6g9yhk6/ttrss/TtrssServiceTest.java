@@ -19,7 +19,9 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Goes through the same calls as PipePipe. */
 class TtrssServiceTest {
@@ -30,8 +32,10 @@ class TtrssServiceTest {
             .feed(1, "Channel A", "https://www.youtube.com/feeds/videos.xml?channel_id=UCa", 2)
             .article(10, 1, "https://www.youtube.com/watch?v=jNQXAC9IVRw")
             .article(11, 1, "https://www.youtube.com/shorts/abcdefghijk");
-    private final TtrssService service = new TtrssService(ID, new Library(new FakePreferences()
-            .with("url", "https://rss.example.org").with("user", "me").with("password", "p"), server));
+    private final Map<String, History.Watched> history = new HashMap<>();
+    private final FakePreferences preferences = new FakePreferences()
+            .with("url", "https://rss.example.org").with("user", "me").with("password", "p");
+    private final TtrssService service = new TtrssService(ID, new Library(preferences, server, new ReadMarks(preferences, percent -> history)));
 
     @BeforeEach
     void setUp() {
@@ -72,6 +76,13 @@ class TtrssServiceTest {
         assertEquals(1_700_000_010L, video.getUploadDate().offsetDateTime().toEpochSecond());
         assertTrue(video.getUploadDate().isApproximation());
         assertTrue(ChannelInfo.getInfo(service, SUBSCRIPTION).getRelatedItems().get(1).isShortFormContent());
+    }
+
+    @Test
+    void aWatchedVideoIsReadAndGoneAfterARefresh() throws Exception {
+        history.put("jNQXAC9IVRw", new History.Watched("1:16000", null));
+        assertEquals(1, ChannelInfo.getInfo(service, SUBSCRIPTION).getRelatedItems().size());
+        assertEquals(List.of(10), server.read);
     }
 
     @Test

@@ -19,7 +19,8 @@ class LibraryTest {
     private final FakeServer server = new FakeServer();
     private final FakePreferences preferences = new FakePreferences()
             .with("url", "https://rss.example.org/").with("user", "me").with("password", "p");
-    private final Library library = new Library(preferences, server);
+    private final Library library = new Library(preferences, server,
+            new ReadMarks(preferences, percent -> Collections.emptyMap()));
 
     private static String video(final int n) {
         return String.format("https://www.youtube.com/watch?v=video%06d", n);

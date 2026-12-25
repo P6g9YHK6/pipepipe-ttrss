@@ -19,6 +19,7 @@ import java.util.Map;
 final class FakeServer implements Http {
     final JsonArray feeds = new JsonArray();
     final JsonArray articles = new JsonArray();
+    final List<Integer> read = new ArrayList<>();
     final List<String> calls = new ArrayList<>();
     Map<String, List<String>> headers;
     String url;
@@ -91,11 +92,24 @@ final class FakeServer implements Http {
         if ("getFeeds".equals(op)) {
             return ok(feeds);
         }
+        if ("updateArticle".equals(op)) {
+            // only "set unread to false" is known here
+            if (request.getInt("mode", -1) != 0 || request.getInt("field", -1) != 2) {
+                return error("INCORRECT_USAGE");
+            }
+            for (final String id : request.getString("article_ids").split(",")) {
+                read.add(Integer.parseInt(id));
+            }
+            return ok(new JsonObject());
+        }
         final int feed = request.getInt("feed_id");
         final int skip = request.getInt("skip");
         final JsonArray found = new JsonArray();
         int seen = 0;
         for (final Object o : articles) {
+            if (read.contains(((JsonObject) o).getInt("id"))) {
+                continue;
+            }
             if (feed == -4 || ("" + feed).equals(((JsonObject) o).getString("feed_id"))) {
                 if (seen++ >= skip && found.size() < Math.min(200, request.getInt("limit"))) {
                     found.add(o);

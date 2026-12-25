@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The YouTube channels of Tiny Tiny RSS and their unread videos. */
+/** The YouTube channels of Tiny Tiny RSS and their unread videos. Listing videos marks the watched ones as read. */
 final class Library {
     /** What's New shows 500 videos at most. */
     static final int MAX_VIDEOS = 500;
@@ -21,14 +21,22 @@ final class Library {
 
     private final PluginPreferences preferences;
     private final Http http;
+    private final ReadMarks marks;
     private TtrssClient client;
     private Map<String, Channel> channels;
     private long channelsRead;
+    private volatile boolean settingsChanged;
 
-    Library(final PluginPreferences preferences, final Http http) {
+    Library(final PluginPreferences preferences, final Http http, final ReadMarks marks) {
         this.preferences = preferences;
         this.http = http;
-        preferences.addChangeListener(key -> forget());
+        this.marks = marks;
+        preferences.addChangeListener(key -> {
+            if (!ReadMarks.SENT.equals(key)) {
+                // on the main thread, which must not wait for a request to end
+                settingsChanged = true;
+            }
+        });
     }
 
     /** A channel can be in Tiny Tiny RSS more than once, for example under two addresses. */
@@ -44,6 +52,7 @@ final class Library {
     }
 
     synchronized Map<String, Channel> channels() throws IOException, ExtractionException {
+        applySettings();
         final long now = System.nanoTime() / 1_000_000;
         if (channels == null || now - channelsRead > FEEDS_KEPT_MS) {
             final Map<String, Channel> read = new LinkedHashMap<>();
@@ -79,7 +88,7 @@ final class Library {
                 articles.addAll(client().unread(feed.id, MAX_VIDEOS));
             }
         }
-        return videos(articles);
+        return videos(marks.markWatched(client(), articles));
     }
 
     /** Unread videos of all channels together. */
@@ -96,7 +105,7 @@ final class Library {
                 articles.add(article);
             }
         }
-        return videos(articles);
+        return videos(marks.markWatched(client(), articles));
     }
 
     /** Keeps the first article of each video, drops what is not a video. */
@@ -112,14 +121,18 @@ final class Library {
     }
 
     private synchronized TtrssClient client() throws TtrssException {
+        applySettings();
         if (client == null) {
             client = new TtrssClient(Settings.read(preferences), http);
         }
         return client;
     }
 
-    private synchronized void forget() {
-        client = null;
-        channels = null;
+    private void applySettings() {
+        if (settingsChanged) {
+            settingsChanged = false;
+            client = null;
+            channels = null;
+        }
     }
 }

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.schabi.newpipe.extractor.downloader.Response;
 
 import java.io.IOException;
@@ -20,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Reads from the real Tiny Tiny RSS named by TTRSS_URL, TTRSS_USER and TTRSS_PASSWORD. */
+/** Uses the real Tiny Tiny RSS named by TTRSS_URL, TTRSS_USER and TTRSS_PASSWORD. */
 @Tag("server")
 class ServerTest {
     private final HttpClient http = HttpClient.newHttpClient();
@@ -70,6 +71,24 @@ class ServerTest {
         System.out.println(channels + " channels, " + videos + " unread videos");
         assertTrue(channels > 0, "no YouTube feed to test with");
         assertTrue(videos > 0, "no unread video to test with");
+    }
+
+    /** Changes the server, so only on request. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "TTRSS_MARK_READ", matches = "1")
+    void marksArticlesAsRead() throws Exception {
+        final TtrssClient client = client(System.getenv("TTRSS_PASSWORD"));
+        for (final Feed feed : client.feeds()) {
+            final List<Article> unread = client.unread(feed.id, Library.MAX_VIDEOS);
+            if (YouTube.channelOfFeed(feed.feedUrl) != null && unread.size() > 1) {
+                client.markRead(List.of(unread.get(0).id));
+                final List<Article> left = client.unread(feed.id, Library.MAX_VIDEOS);
+                assertEquals(unread.size() - 1, left.size());
+                assertTrue(left.stream().noneMatch(article -> article.id == unread.get(0).id));
+                return;
+            }
+        }
+        throw new AssertionError("no channel with two unread videos to test with");
     }
 
     @Test
