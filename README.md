@@ -7,6 +7,8 @@
 [![Tiny Tiny RSS](https://img.shields.io/badge/Tiny%20Tiny%20RSS-API%20level%2025-e07000)](https://tt-rss.org)
 [![License](https://img.shields.io/github/license/P6g9YHK6/pipepipe-ttrss)](LICENSE)
 
+*Tiny Tiny RSS, big big screen.*
+
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
 > [!NOTE]
@@ -67,3 +69,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECUR
 ## License
 
 [MPL-2.0](LICENSE)
+
+<p align="center"><em>Tiny Tiny list, big big screen, nothing left unseen.</em></p>
