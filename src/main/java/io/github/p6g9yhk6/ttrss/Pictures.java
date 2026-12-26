@@ -75,10 +75,8 @@ final class Pictures {
                     continue;
                 }
             }
-            final String url = known.getString(channel, "");
-            if (!url.isEmpty()) {
-                changes.add("update subscriptions set avatar_url = " + Database.quote(url) + " where uid = " + row[0]);
-            }
+            changes.add("update subscriptions set avatar_url = " + Database.quote(known.getString(channel))
+                    + " where uid = " + row[0]);
         }
         if (asked > 0) {
             preferences.putString(KNOWN, JsonWriter.string(known));

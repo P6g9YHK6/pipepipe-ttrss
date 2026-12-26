@@ -1,11 +1,13 @@
 package io.github.p6g9yhk6.ttrss;
 
+import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.channel.ChannelExtractor;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.exceptions.ParsingException;
 import org.schabi.newpipe.extractor.playlist.PlaylistExtractor;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
@@ -54,12 +56,21 @@ final class YouTubeSource {
         return new InfoItemsPage<>(videos, found.getNextPage(), found.getErrors());
     }
 
-    /** @return the address of the channel's picture, empty when it has none */
+    /** @return the address of the channel's picture */
     static String picture(final String channel) throws IOException, ExtractionException {
         final ListExtractor<StreamInfoItem> extractor = extractor(channel);
         extractor.fetchPage();
-        final String url = extractor instanceof ChannelExtractor ? ((ChannelExtractor) extractor).getAvatarUrl()
-                : ((PlaylistExtractor) extractor).getThumbnailUrl();
-        return url == null ? "" : url;
+        final String url;
+        if (extractor instanceof ChannelExtractor) {
+            // getAvatarUrl() is always empty for YouTube; the largest comes last
+            final List<Image> pictures = ((ChannelExtractor) extractor).getAvatars();
+            url = pictures.isEmpty() ? null : pictures.get(pictures.size() - 1).getUrl();
+        } else {
+            url = ((PlaylistExtractor) extractor).getThumbnailUrl();
+        }
+        if (url == null || url.isEmpty()) {
+            throw new ParsingException("No picture for " + channel);
+        }
+        return url;
     }
 }
