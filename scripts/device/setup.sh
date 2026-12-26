@@ -36,7 +36,9 @@ check() { # <what> <expected> <actual>
 
 screen() { # <name>
   adb exec-out screencap -p > "$out/$1.png"
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  # fails now and then while something moves, and must not leave the screen before in place
+  adb shell 'rm -f /sdcard/ui.xml
+    for i in 1 2 3; do uiautomator dump /sdcard/ui.xml; [ ! -s /sdcard/ui.xml ] || break; sleep 1; done' > /dev/null 2>&1
   adb exec-out cat /sdcard/ui.xml > "$out/$1.xml"
 }
 
