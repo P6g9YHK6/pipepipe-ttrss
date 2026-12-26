@@ -92,13 +92,23 @@ final class TtrssClient {
 
     /** Unread articles of a feed, newest first, at most {@code max}. */
     List<Article> unread(final int feedId, final int max) throws IOException, ExtractionException {
+        return articles(feedId, "unread", max);
+    }
+
+    /** The newest articles of a feed, read or not, at most {@code max}. */
+    List<Article> newest(final int feedId, final int max) throws IOException, ExtractionException {
+        return articles(feedId, "all_articles", max);
+    }
+
+    private List<Article> articles(final int feedId, final String which, final int max)
+            throws IOException, ExtractionException {
         final List<Article> articles = new ArrayList<>();
         while (articles.size() < max) {
             final JsonObject request = new JsonObject();
             request.put("feed_id", feedId);
-            request.put("view_mode", "unread");
+            request.put("view_mode", which);
             request.put("order_by", "feed_dates");
-            request.put("limit", PAGE);
+            request.put("limit", Math.min(PAGE, max));
             request.put("skip", articles.size());
             final JsonArray page = array(call("getHeadlines", request));
             for (final Object o : page) {
@@ -108,7 +118,7 @@ final class TtrssClient {
                         article.getString("author", ""), article.getString("feed_title", ""),
                         article.getLong("updated", 0)));
             }
-            if (page.size() < PAGE) {
+            if (page.size() < Math.min(PAGE, max)) {
                 break;
             }
         }

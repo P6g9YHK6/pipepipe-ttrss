@@ -9,15 +9,17 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nonnull;
 
-/** A YouTube channel in Tiny Tiny RSS, holding its unread videos only. */
+/** A YouTube channel in Tiny Tiny RSS: unread videos, then read ones, then the older ones of YouTube. */
 final class TtrssChannelExtractor extends ChannelExtractor {
     private final Library library;
     private Library.Channel channel;
     private List<Article> unread;
+    private List<Article> read;
 
     TtrssChannelExtractor(final StreamingService service, final ListLinkHandler linkHandler, final Library library) {
         super(service, linkHandler);
@@ -32,6 +34,7 @@ final class TtrssChannelExtractor extends ChannelExtractor {
     public void onFetchPage(@Nonnull final Downloader downloader) throws IOException, ExtractionException {
         channel = library.channel(getLinkHandler().getId());
         unread = library.unread(channel);
+        read = library.read(channel, unread);
     }
 
     @Nonnull
@@ -45,17 +48,25 @@ final class TtrssChannelExtractor extends ChannelExtractor {
     @Override
     public InfoItemsPage<StreamInfoItem> getInitialPage() {
         assertPageFetched();
-        return VideoItem.page(unread);
+        final List<String> listed = new ArrayList<>();
+        for (final Article article : unread) {
+            listed.add(YouTube.videoId(article.link));
+        }
+        for (final Article article : read) {
+            listed.add(YouTube.videoId(article.link));
+        }
+        return VideoItem.page(unread, read, YouTubeSource.start(listed));
     }
 
     @Override
-    public InfoItemsPage<StreamInfoItem> getPage(final Page page) {
-        return InfoItemsPage.emptyPage();
+    public InfoItemsPage<StreamInfoItem> getPage(final Page page) throws IOException, ExtractionException {
+        return YouTubeSource.videos(getLinkHandler().getId(), page);
     }
 
     @Override
     public String getAvatarUrl() {
-        return null;
+        assertPageFetched();
+        return library.picture(channel);
     }
 
     @Override
@@ -65,6 +76,6 @@ final class TtrssChannelExtractor extends ChannelExtractor {
 
     @Override
     public String getDescription() {
-        return "Unread videos in Tiny Tiny RSS";
+        return "From Tiny Tiny RSS, unread videos first";
     }
 }

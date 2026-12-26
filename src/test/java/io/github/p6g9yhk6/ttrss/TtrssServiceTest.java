@@ -1,6 +1,8 @@
 package io.github.p6g9yhk6.ttrss;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,10 +75,19 @@ class TtrssServiceTest {
     }
 
     @Test
-    void aWatchedVideoIsReadAndGoneAfterARefresh() throws Exception {
+    void aWatchedVideoIsReadAndMovesBehindTheUnreadOnes() throws Exception {
         history.put("jNQXAC9IVRw", new History.Watched("1:16000", null));
-        assertEquals(1, ChannelInfo.getInfo(service, SUBSCRIPTION).getRelatedItems().size());
+        final ChannelInfo info = ChannelInfo.getInfo(service, SUBSCRIPTION);
         assertEquals(List.of(10), server.read);
+        assertEquals(2, info.getRelatedItems().size());
+        assertNotNull(info.getRelatedItems().get(0).getUploadDate());
+        // PipePipe puts every video with an exact date in What's New
+        final StreamInfoItem read = info.getRelatedItems().get(1);
+        assertEquals("Article 10", read.getName());
+        assertNull(read.getUploadDate());
+        assertTrue(read.getTextualUploadDate().contains("2023"), read.getTextualUploadDate());
+        // the older videos of YouTube come next, without these two
+        assertEquals(2, info.getNextPage().getIds().size());
     }
 
     @Test

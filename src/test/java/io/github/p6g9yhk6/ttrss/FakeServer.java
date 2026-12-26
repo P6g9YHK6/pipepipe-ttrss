@@ -171,7 +171,7 @@ final class FakeServer implements Http {
         final JsonArray found = new JsonArray();
         int seen = 0;
         for (final Object o : articles) {
-            if (read.contains(((JsonObject) o).getInt("id"))) {
+            if (!"all_articles".equals(request.getString("view_mode")) && read.contains(((JsonObject) o).getInt("id"))) {
                 continue;
             }
             if (feed == -4 || ("" + feed).equals(((JsonObject) o).getString("feed_id"))) {

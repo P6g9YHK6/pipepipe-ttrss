@@ -16,6 +16,8 @@ import java.util.Set;
 final class Library {
     /** What's New shows 500 videos at most. */
     static final int MAX_VIDEOS = 500;
+    /** Already read videos on the page of a channel, before the older ones of YouTube. */
+    private static final int MAX_READ = 30;
     /** A refresh asks for every channel in a row: one list of feeds serves them all. */
     private static final long FEEDS_KEPT_MS = 30_000;
     private static final int ALL_ARTICLES = -4;
@@ -59,6 +61,7 @@ final class Library {
     /** @return false for what the plugin itself stores next to the settings */
     static boolean isSetting(final String key) {
         return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key) && !Newcomers.ADDED.equals(key)
+                && !Pictures.KNOWN.equals(key)
                 && !TtrssPlugin.TEST.equals(key) && !TtrssPlugin.CHOOSE_CATEGORY.equals(key);
     }
 
@@ -204,6 +207,27 @@ final class Library {
             }
         }
         return videos(marks.markWatched(client(), withoutPast(channel, articles)));
+    }
+
+    /** The newest videos of a channel that are read already. */
+    List<Article> read(final Channel channel, final List<Article> unread) throws IOException, ExtractionException {
+        final Set<String> listed = new HashSet<>();
+        for (final Article article : unread) {
+            listed.add(YouTube.videoId(article.link));
+        }
+        final List<Article> read = new ArrayList<>();
+        for (final Feed feed : channel.feeds) {
+            for (final Article article : client().newest(feed.id, MAX_READ)) {
+                if (!listed.contains(YouTube.videoId(article.link))) {
+                    read.add(article);
+                }
+            }
+        }
+        return videos(read);
+    }
+
+    String picture(final Channel channel) {
+        return Pictures.of(preferences, channel.id);
     }
 
     /** Unread videos of all channels together. */

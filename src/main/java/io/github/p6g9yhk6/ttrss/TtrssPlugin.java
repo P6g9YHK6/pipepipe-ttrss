@@ -42,8 +42,9 @@ public final class TtrssPlugin implements PipePipePlugin {
             final File shared = app.getExternalFilesDir(null);
             final Sync sync = new Sync(serviceId, preferences, database, library,
                     new Backups(new File(shared == null ? app.getFilesDir() : shared, "ttrss-backups")));
+            final Pictures pictures = new Pictures(serviceId, preferences, database, YouTubeSource::picture);
             final Background background = Background.start(app, sync::workedBefore,
-                    () -> marks.send(library), sync::run);
+                    () -> marks.send(library), sync::run, pictures::run);
             final Dialogs dialogs = new Dialogs(app);
             preferences.addChangeListener(key -> {
                 if (TEST.equals(key)) {
