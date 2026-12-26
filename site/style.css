@@ -38,6 +38,10 @@ code { flex: 1 1 260px; padding: 10px; border-radius: 6px; background: var(--pan
 footer { margin: 40px 0 16px; text-align: center; color: var(--muted); font-size: 14px; }
 @media (max-width: 700px) {
 	.live .stage { grid-template-columns: 1fr; gap: 8px; }
+	.tour { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0; list-style: none; }
+	.tour li { margin: 0; }
+	.tour button { height: 100%; padding: 4px 10px; line-height: 1.3; }
+	.caption { min-height: 3em; margin: 8px 0; }
 	.live .screens { max-width: 340px; width: 100%; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
