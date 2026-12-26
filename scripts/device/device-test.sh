@@ -205,6 +205,20 @@ screen subscriptions
 check "PipePipe shows them without a restart" "Canal numéro deux|Cloud|Test channel" \
   "$(grep -oE 'text="(Canal numéro deux|Cloud|Test channel)"' "$out/subscriptions.xml" | cut -d'"' -f2 | sort -u | paste -sd '|')"
 
+tap "Test channel"
+sleep 6
+screen channel
+check "a channel page lists unread and read videos" "A Short|Already seen|Me at the zoo" \
+  "$(python3 "$here/texts.py" "$out/channel.xml" "A Short" "Already seen" "Me at the zoo")"
+adb shell input swipe 500 1500 500 500 400
+sleep 6
+screen channel-more
+adb shell input keyevent BACK
+sleep 2
+# these two come from YouTube, which may turn GitHub's machines away: shown, but no failure
+echo "     pictures: $(sql "select count(*) from subscriptions where avatar_url like 'https://%'") of 2"
+echo "     videos after scrolling: $(grep -o 'resource-id="[^"]*itemVideoTitleView"' "$out/channel-more.xml" | wc -l)"
+
 echo "== Plugin settings"
 adb shell am start -n $app/org.schabi.newpipe.settings.SettingsActivity > /dev/null
 sleep 3
