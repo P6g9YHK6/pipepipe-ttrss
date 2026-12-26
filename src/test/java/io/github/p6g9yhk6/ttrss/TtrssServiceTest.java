@@ -16,7 +16,6 @@ import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.kiosk.KioskExtractor;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.subscription.SubscriptionItem;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -53,13 +52,8 @@ class TtrssServiceTest {
     }
 
     @Test
-    void importGivesSubscriptionsThatOpen() throws Exception {
-        final List<SubscriptionItem> items = service.getSubscriptionExtractor().fromChannelUrl("anything");
-        assertEquals(1, items.size());
-        assertEquals(ID, items.get(0).getServiceId());
-        assertEquals(SUBSCRIPTION, items.get(0).getUrl());
-
-        final ChannelInfo info = ChannelInfo.getInfo(service, items.get(0).getUrl());
+    void subscriptionsOpen() throws Exception {
+        final ChannelInfo info = ChannelInfo.getInfo(service, SUBSCRIPTION);
         assertEquals("Channel A", info.getName());
         assertEquals(SUBSCRIPTION, info.getUrl());
         assertEquals(List.of(), info.getErrors());

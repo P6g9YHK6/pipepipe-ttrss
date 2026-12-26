@@ -60,8 +60,20 @@ final class Sync {
         this.backup = backup;
     }
 
+    /** @return whether it ever worked, so that being offline is nothing to report */
+    boolean workedBefore() {
+        return synced() != null;
+    }
+
+    /** Syncs even when the last time was just now. @return the number of channels in PipePipe */
+    synchronized int now() throws IOException, ExtractionException {
+        seen = null;
+        run();
+        return channels(Panel.read(database)).size();
+    }
+
     /** Asks the server only when the last time is a while ago, or subscriptions changed in PipePipe. */
-    void run() throws IOException, ExtractionException {
+    synchronized void run() throws IOException, ExtractionException {
         if (!library.configured() || !database.ready()) {
             return;
         }

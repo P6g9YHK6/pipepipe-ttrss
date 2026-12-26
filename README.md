@@ -34,7 +34,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 
 | Setting | What to enter |
 | --- | --- |
-| Test the connection | Tap to check every step from the address to PipePipe's database; the result says which one fails |
+| Test and sync now | Tap to check every step from the address to PipePipe's database and sync; the result says which one fails |
 | Tiny Tiny RSS address | For example `https://rss.example.org` |
 | User | The Tiny Tiny RSS user |
 | App password | Preferences, Personal data, App passwords |

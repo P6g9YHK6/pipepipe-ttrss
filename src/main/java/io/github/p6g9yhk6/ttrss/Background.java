@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 /** Runs the plugin's work while PipePipe is alive: at the start, after its database changed, and now and then. */
 final class Background {
@@ -33,6 +34,7 @@ final class Background {
     }
 
     private final Application app;
+    private final BooleanSupplier workedBefore;
     private final Work[] all;
     private final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(task -> {
         final Thread t = new Thread(task, TAG);
@@ -44,14 +46,16 @@ final class Background {
     private final Set<String> told = new HashSet<>();
     private final FileObserver observer;
 
-    private Background(final Application app, final Work... all) {
+    private Background(final Application app, final BooleanSupplier workedBefore, final Work... all) {
         this.app = app;
+        this.workedBefore = workedBefore;
         this.all = all;
         this.observer = observe(app.getDatabasePath(AndroidDatabase.NAME).getParentFile());
     }
 
-    static Background start(final Application app, final Work... all) {
-        running = new Background(app, all);
+    /** @param workedBefore being offline is only reported while this says no */
+    static Background start(final Application app, final BooleanSupplier workedBefore, final Work... all) {
+        running = new Background(app, workedBefore, all);
         running.observer.startWatching();
         running.thread.scheduleWithFixedDelay(running::soon, 0, REPEAT_SECONDS, TimeUnit.SECONDS);
         return running;
@@ -90,6 +94,9 @@ final class Background {
             } catch (final IOException e) {
                 Log.i(TAG, "Trying again later: " + e);
                 thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);
+                if (!workedBefore.getAsBoolean()) {
+                    tell(Diagnosis.explain(e));
+                }
             } catch (final Exception e) {
                 Log.w(TAG, "Sync failed", e);
                 tell(e.getMessage());

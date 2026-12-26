@@ -41,11 +41,12 @@ public final class TtrssPlugin implements PipePipePlugin {
             final File shared = app.getExternalFilesDir(null);
             final Sync sync = new Sync(serviceId, preferences, database, library,
                     new Backups(new File(shared == null ? app.getFilesDir() : shared, "ttrss-backups")));
-            final Background background = Background.start(app, () -> marks.send(library), sync::run);
+            final Background background = Background.start(app, sync::workedBefore,
+                    () -> marks.send(library), sync::run);
             final Dialogs dialogs = new Dialogs(app);
             preferences.addChangeListener(key -> {
                 if (TEST.equals(key)) {
-                    dialogs.test(() -> Diagnosis.run(preferences, http, database));
+                    dialogs.test(() -> Diagnosis.run(preferences, http, database, sync::now));
                 } else if (CHOOSE_CATEGORY.equals(key)) {
                     dialogs.chooseCategory(library::categories, preferences);
                 }

@@ -47,9 +47,10 @@ final class TtrssService extends StreamingService {
         return new TtrssChannelExtractor(this, linkHandler, library);
     }
 
+    /** No "Import from": channels are synced, and PipePipe ignores its import button while nothing is typed. */
     @Override
     public SubscriptionExtractor getSubscriptionExtractor() {
-        return new TtrssSubscriptionExtractor(this, library);
+        return null;
     }
 
     @Override

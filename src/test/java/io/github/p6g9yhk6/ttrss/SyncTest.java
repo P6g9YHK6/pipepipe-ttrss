@@ -330,4 +330,13 @@ class SyncTest {
         assertTrue(e.getMessage().contains("Nope"), e.getMessage());
         assertEquals("Anna's, Bea, New 3", database.text(NAMES));
     }
+
+    @Test
+    void syncingNowDoesNotWait() throws Exception {
+        assertFalse(sync.workedBefore());
+        assertEquals(2, sync.now());
+        assertTrue(sync.workedBefore());
+        server.feed(4, "Cleo", FEED + "UCc", 0);
+        assertEquals(3, sync.now());
+    }
 }

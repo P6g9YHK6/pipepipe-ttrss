@@ -13,8 +13,8 @@
     {
       "key": "test",
       "type": "boolean",
-      "title": "Test the connection",
-      "summary": "Tap to check the settings below step by step. On or off makes no difference."
+      "title": "Test and sync now",
+      "summary": "Tap to check the settings below step by step and sync. On or off makes no difference."
     },
     {
       "key": "url",

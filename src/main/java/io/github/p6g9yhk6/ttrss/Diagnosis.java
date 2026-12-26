@@ -13,25 +13,37 @@ import java.net.UnknownHostException;
 
 import javax.net.ssl.SSLException;
 
-/** Goes through everything the sync needs, one step after the other, and says where it stops. Holds no password. */
+/** Goes through everything the sync needs, one step after the other, and says where it stops. Syncs when all is well. Holds no password. */
 final class Diagnosis {
     private final PluginPreferences preferences;
     private final Http http;
     private final Database database;
+    private final Sync sync;
+    private boolean ready = true;
     private final StringBuilder report = new StringBuilder();
     /** The last answer, whatever it was. */
     private Response response;
 
-    private Diagnosis(final PluginPreferences preferences, final Http http, final Database database) {
+    interface Sync {
+        int now() throws IOException, ExtractionException;
+    }
+
+    private Diagnosis(final PluginPreferences preferences, final Http http, final Database database,
+                      final Sync sync) {
         this.preferences = preferences;
         this.http = http;
         this.database = database;
+        this.sync = sync;
     }
 
-    static String run(final PluginPreferences preferences, final Http http, final Database database) {
-        final Diagnosis diagnosis = new Diagnosis(preferences, http, database);
+    static String run(final PluginPreferences preferences, final Http http, final Database database,
+                      final Sync sync) {
+        final Diagnosis diagnosis = new Diagnosis(preferences, http, database, sync);
         diagnosis.server();
         diagnosis.pipePipe();
+        if (diagnosis.ready) {
+            diagnosis.sync();
+        }
         return diagnosis.report.toString().trim();
     }
 
@@ -149,6 +161,16 @@ final class Diagnosis {
         }
     }
 
+    private void sync() {
+        try {
+            passed("Sync", sync.now() + " channels in PipePipe");
+        } catch (final IOException e) {
+            failed("Sync", explain(e));
+        } catch (final ExtractionException | RuntimeException e) {
+            failed("Sync", String.valueOf(e.getMessage()));
+        }
+    }
+
     static String explain(final IOException e) {
         final String detail = " (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")";
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {
@@ -175,6 +197,7 @@ final class Diagnosis {
     }
 
     private void failed(final String step, final String detail) {
+        ready = false;
         report.append("✗ ").append(step).append(": ").append(detail).append("\n\n");
     }
 }

@@ -20,10 +20,18 @@ class DiagnosisTest {
     private final FakePreferences preferences = new FakePreferences().with("url", "rss.example.org").with("user", "me")
             .with("password", "secret1").with("proxy_user", "gate").with("proxy_password", "secret2");
     private final TestDatabase database = new TestDatabase();
+    private String syncProblem;
+    private int synced;
 
     /** @return the report, after checking that no password is in it */
     private String run(final Http http) {
-        final String report = Diagnosis.run(preferences, http, database);
+        final String report = Diagnosis.run(preferences, http, database, () -> {
+            synced++;
+            if (syncProblem != null) {
+                throw new TtrssException(syncProblem);
+            }
+            return 1;
+        });
         assertFalse(report.contains("secret"), report);
         return report;
     }
@@ -47,6 +55,7 @@ class DiagnosisTest {
     void everythingWorks() {
         final String report = run(server);
         assertFalse(report.contains("✗"), report);
+        assertTrue(report.contains("Sync: 1 channels"), report);
         assertTrue(report.contains("1 YouTube, 3 unread videos, 1 other feeds"), report);
     }
 
@@ -111,5 +120,20 @@ class DiagnosisTest {
     void anUnknownPipePipe() {
         database.unknown = true;
         assertEquals("PipePipe", failed(run(server)));
+    }
+
+    @Test
+    void aFailedSyncIsShown() {
+        syncProblem = "2 channels could not be added";
+        final String report = run(server);
+        assertEquals("Sync", failed(report));
+        assertTrue(report.contains(syncProblem), report);
+    }
+
+    @Test
+    void nothingIsSyncedAfterAFailure() {
+        server.loginError = "LOGIN_ERROR";
+        run(server);
+        assertEquals(0, synced);
     }
 }
