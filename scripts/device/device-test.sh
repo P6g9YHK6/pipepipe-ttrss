@@ -170,6 +170,41 @@ screen subscriptions
 check "PipePipe shows them without a restart" "Canal numéro deux|Cloud|Test channel" \
   "$(grep -oE 'text="(Canal numéro deux|Cloud|Test channel)"' "$out/subscriptions.xml" | cut -d'"' -f2 | sort -u | paste -sd '|')"
 
+echo "== Plugin settings"
+adb shell am start -n $app/org.schabi.newpipe.settings.SettingsActivity > /dev/null
+sleep 3
+tap Plugins
+tap "Tiny Tiny RSS"
+tap Settings
+screen settings
+check "no window opens by itself" 0 "$(grep -c 'text="✓' "$out/settings.xml")"
+tap "Test the connection"
+sleep 4
+screen test-ok
+check "the connection test passes" "5 0" \
+  "$(grep -o '✓ [A-Za-z -]*:' "$out/test-ok.xml" | sort -u | grep -vc 'Category') $(grep -c '✗' "$out/test-ok.xml")"
+tap OK
+tap "Category for new channels"
+sleep 2
+screen category
+check "the existing categories are offered" "L'été|Only a blog|Uncategorized" \
+  "$(python3 "$here/texts.py" "$out/category.xml" "Uncategorized" "L'été" "Only a blog")"
+tap "Uncategorized"
+tap "Category for new channels"
+tap "L'été"
+check "the choice is stored" 1 "$(adb shell cat "$data/shared_prefs/plugin_$plugin.xml" | grep -c 'name="category">L&apos;été<\|name="category">L.été<')"
+kill "$proxy"
+wait "$proxy" 2> /dev/null
+proxy=
+tap "Test the connection"
+sleep 4
+screen test-failed
+check "a failure is explained" 1 "$(grep -c '✗ Connection: nothing answers' "$out/test-failed.xml")"
+tap OK
+start_proxy
+sleep 1
+for _ in 1 2 3; do adb shell input keyevent BACK; sleep 1; done
+
 echo "== What's New"
 tap All
 tap refreshIcon
