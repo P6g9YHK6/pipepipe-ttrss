@@ -105,6 +105,8 @@ start_proxy
 adb root > /dev/null
 sleep 3
 adb wait-for-device
+# on a slow machine the emulator's home screen stops responding, and the message covers everything
+adb shell settings put global hide_error_dialogs 1
 ca=$(openssl x509 -in "$work/ca.pem" -subject_hash_old -noout).0
 adb push "$work/ca.pem" "/data/local/tmp/$ca" > /dev/null
 adb shell "c=/system/etc/security/cacerts; cp -r \$c /data/local/tmp/certs && mount -t tmpfs tmpfs \$c &&

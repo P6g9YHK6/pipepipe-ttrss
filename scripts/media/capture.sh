@@ -20,7 +20,7 @@ demo -e command enter
 demo -e command clock -e hhmm 1200
 demo -e command notifications -e visible false
 demo -e command battery -e level 100 -e plugged false
-demo -e command network -e wifi show -e level 4 -e mobile hide
+demo -e command network -e wifi show -e level 4 -e fully true -e mobile hide
 
 shows() { # <screen> <text>...: takes the picture once the pictures in it had time to load
   local name=$1 text
@@ -31,6 +31,8 @@ shows() { # <screen> <text>...: takes the picture once the pictures in it had ti
     check "$name, $scheme: shows $text" 1 "$(python3 "$here/find.py" "$out/$name-$scheme.xml" "$text" | wc -l)"
   done
 }
+
+go() { tap "$1" || exit 1; }
 
 open_app() {
   adb shell am force-stop $app
@@ -44,31 +46,31 @@ for scheme in light dark; do
   open_app
   if [ $first = 1 ]; then
     screen start
-    if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then tap OK; fi
+    if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then go OK; fi
     check "every channel arrives" 6 "$(wait_for 6 "select count(*) from subscriptions where url like '%#ttrss'")"
     check "with its picture and subscribers" 6 \
       "$(wait_for 6 "select count(*) from subscriptions where avatar_url like 'https://%' and subscriber_count > 0")"
   fi
-  tap Subscriptions
+  go Subscriptions
   shows subscriptions "Blender Studio" NASA Films Space
-  tap All
+  go All
   if [ $first = 1 ]; then
-    tap refreshIcon
+    go refreshIcon
     check "the unread videos are listed" 8 "$(wait_for 8 "$unread")"
   fi
   shows feed Spring Sintel
   adb shell input keyevent BACK
   sleep 2
-  tap "Blender Studio"
+  go "Blender Studio"
   shows channel Spring "Coffee Run"
   adb shell am start -n $app/org.schabi.newpipe.settings.SettingsActivity > /dev/null
   sleep 3
   scroll_to Plugins
-  tap Plugins
-  tap "Tiny Tiny RSS"
-  tap Settings
+  go Plugins
+  go "Tiny Tiny RSS"
+  go Settings
   shows settings "Test and sync now" "https://rss.example.org"
-  tap "Test and sync now"
+  go "Test and sync now"
   shows test OK
   check "test, $scheme: nothing failed" 0 "$(grep -c '✗' "$out/test-$scheme.xml")"
   first=0
@@ -82,9 +84,9 @@ sql "update streams set duration = 100 where title = 'Spring';
 for scheme in light dark; do
   adb shell cmd uimode night "$([ $scheme = dark ] && echo yes || echo no)" > /dev/null
   open_app
-  tap Subscriptions
-  tap All
-  tap refreshIcon
+  go Subscriptions
+  go All
+  go refreshIcon
   check "a watched video leaves the list" 7 "$(wait_for 7 "$unread")"
   shows watched Sintel
 done
