@@ -10,6 +10,7 @@ See [Build](README.md#build) in the README.
 
 ```bash
 ./gradlew test pluginPackage    # must pass
+scripts/check-release.sh        # must pass
 ```
 
 If the client changed, also run it against a real Tiny Tiny RSS with at least one YouTube feed that has unread videos. It only reads, nothing is marked as read unless `TTRSS_MARK_READ=1` is set too:
@@ -17,6 +18,12 @@ If the client changed, also run it against a real Tiny Tiny RSS with at least on
 ```bash
 TTRSS_URL=https://rss.example.org TTRSS_USER=me TTRSS_PASSWORD=app-password ./gradlew serverTest
 ```
+
+If the demo in `site/` changed, build and test it as described in the README. The emulator tests run in CI.
+
+## Releases
+
+`scripts/release.sh` picks the next version from the commit types, sets it in `plugin.json` and pushes a tag. The release workflow then builds and signs the package, writes the GitHub Release and offers it to PipePipe in `packages/`.
 
 ## Commits
 

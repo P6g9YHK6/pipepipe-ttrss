@@ -1,0 +1,71 @@
+# Turns a version tag (pushed by scripts/release.sh) into a GitHub Release, then offers it to PipePipe:
+# the signed package goes to packages/ on main, where the plugin repository is read from.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+# publishes: never cut short
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the notes and the check need the tags
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Release check
+        run: scripts/check-release.sh "$TAG"
+      - name: Android platform
+        run: |
+          [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] ||
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+      - name: Tests and package
+        run: ./gradlew test pluginPackage --console=plain
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          (umask 077; printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing.key")
+          scripts/package-repo.py build/plugin/*.ppp "$RUNNER_TEMP/signing.key"
+          rm "$RUNNER_TEMP/signing.key"
+      - name: PipePipe's own check of the package
+        run: ./gradlew test --tests '*PublishedPackageTest' --console=plain
+      - name: Notes
+        run: |
+          {
+            printf '*Tiny list. Big screen. Press play.*\n\n'
+            pipx run git-cliff==2.14.2 --tag "$TAG" --latest
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the release
+        run: gh release create "$TAG" packages/*.ppp --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+      # pushed with the workflow's own token, which starts no other workflow
+      - name: Offer it to PipePipe
+        run: |
+          git config user.name P6g9YHK6
+          git config user.email 17877371+P6g9YHK6@users.noreply.github.com
+          mv packages "$RUNNER_TEMP/packages"
+          git fetch -q origin main
+          git checkout -q -f -B main origin/main
+          rm -rf packages
+          mv "$RUNNER_TEMP/packages" packages
+          git add -A packages
+          git commit -q -m "release: Offer ${TAG#v} to PipePipe"
+          git push -q origin main

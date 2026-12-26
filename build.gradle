@@ -62,6 +62,7 @@ configurations.named('compileClasspath') {
 
 tasks.named('test') {
     useJUnitPlatform { excludeTags 'server' }
+    inputs.dir('packages')
 }
 
 tasks.register('serverTest', Test) {
