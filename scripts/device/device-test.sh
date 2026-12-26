@@ -170,11 +170,27 @@ launch
 adb logcat -d | grep -E 'PluginManager: (Loaded|Failed)' | cut -c1-200
 check "PipePipe loads the plugin" 1 "$(adb logcat -d | grep -c 'PluginManager: Loaded')"
 
-echo "== Subscriptions"
+echo "== First settings"
 screen start
 if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then tap OK; fi
 # SoundCloud is a plugin of its own, and PipePipe says that it is missing
 tap "DON'T SHOW AGAIN"
+sleep 20
+check "nothing is synced without a password" 0 "$(sql "select count(*) from subscriptions where url like '%#ttrss'")"
+adb shell am start -n $app/org.schabi.newpipe.settings.SettingsActivity > /dev/null
+sleep 3
+scroll_to Plugins
+tap Plugins
+tap "Tiny Tiny RSS"
+tap Settings
+tap "App password"
+adb shell input text test-pass
+tap OK
+check "typing the password starts the sync" 2 \
+  "$(wait_for 2 "select count(*) from subscriptions where url like '%#ttrss'")"
+for _ in 1 2 3; do adb shell input keyevent BACK; sleep 1; done
+
+echo "== Subscriptions"
 own="from subscriptions where url like '%#ttrss'"
 groups="select group_concat(g.name || ':' || ifnull(s.name, '')) from (select * from feed_group order by sort_order) g
   left join feed_group_subscription_join j on j.group_id = g.uid left join subscriptions s on s.uid = j.subscription_id"

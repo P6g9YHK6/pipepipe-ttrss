@@ -30,5 +30,5 @@ write('plugins.xml', {'installed': json.dumps([{
     'versionName': plugin['versionName'], 'author': plugin['author'], 'publicKey': 'x',
     'repositoryUrl': 'https://example.org/index.json', 'fileName': 'test.ppp'}])})
 write('settings.xml', {
-    'url': 'https://10.0.2.2:8443', 'user': 'admin', 'password': 'test-pass',
+    'url': 'https://10.0.2.2:8443', 'user': 'admin',
     'proxy_user': 'gate', 'proxy_password': 'kéy', 'category': "L'été"})
