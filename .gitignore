@@ -2,6 +2,10 @@
 build/
 .gradle/
 bin/
+_site/
+node_modules/
+device-test-out/
+__pycache__/
 
 # IDE and OS files
 .idea/

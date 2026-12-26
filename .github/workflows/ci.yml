@@ -7,12 +7,21 @@ on:
   pull_request:
     paths-ignore: ['*.md', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
+  # weekly.yml
+  workflow_call:
+    inputs:
+      pipepipe:
+        description: PipePipe version, the supported one when empty
+        type: string
+      ttrss:
+        description: Tiny Tiny RSS commit or branch, a tested one when empty
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,6 +68,8 @@ jobs:
           java-version: 25
           cache: gradle
       - name: Start Tiny Tiny RSS
+        env:
+          TTRSS_COMMIT: ${{ inputs.ttrss }}
         run: scripts/test-server.sh "$RUNNER_TEMP/ttrss"
       - name: Android platform
         run: |
@@ -80,9 +91,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 30
-    env:
-      PIPEPIPE: 5.7.1
-      PIPEPIPE_SHA256: a941b8d249344c6a8c2bec6aac07985505b559571312b615f8e670bba112c0c2
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 9, api: 28 }
+          - { android: 14, api: 34 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,10 +106,13 @@ jobs:
           name: build
           path: build
       - name: Get PipePipe
-        run: |
-          curl -sSfL --retry 3 -o pipepipe.apk "https://github.com/InfinityLoop1308/PipePipe/releases/download/v$PIPEPIPE/PipePipe_$PIPEPIPE-x86_64-release.apk"
-          echo "$PIPEPIPE_SHA256  pipepipe.apk" | sha256sum -c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.pipepipe }}
+        run: scripts/device/get-pipepipe.sh pipepipe.apk "$VERSION" | tee pipepipe.txt
       - name: Start Tiny Tiny RSS
+        env:
+          TTRSS_COMMIT: ${{ inputs.ttrss }}
         run: scripts/test-server.sh "$RUNNER_TEMP/ttrss"
       - name: Enable KVM
         run: |
@@ -105,7 +122,7 @@ jobs:
       - name: Import and list the unread videos
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 28
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel
@@ -116,7 +133,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "### PipePipe $PIPEPIPE on Android 9"
+            echo "### $(tail -n1 pipepipe.txt), on Android ${{ matrix.android }}"
             echo '```'
             grep -E '^(ok |FAIL)' device-test-out/log.txt 2>/dev/null || echo "No log, the test did not start"
             echo '```'
@@ -125,9 +142,46 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: device-test
+          name: device-test-${{ matrix.android }}
           path: device-test-out
           retention-days: 14
+
+  # The demo in headless Chrome: light, dark, phone width, axe-core
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: python3 site/build.py _site
+      - name: The demo like a visitor
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/site
+        run: |
+          set -o pipefail
+          node scripts/site-test.mjs _site | tee "$RUNNER_TEMP/site.txt"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Demo"
+            echo '```'
+            grep -E '^(ok |FAIL)' "$RUNNER_TEMP/site.txt" 2>/dev/null || echo "The test did not start"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-test
+          path: ${{ runner.temp }}/site
+          retention-days: 14
+          if-no-files-found: ignore
 
   workflows:
     runs-on: ubuntu-latest
@@ -139,3 +193,7 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh scripts/*/*.sh
+      - name: The versions agree
+        run: scripts/check-release.sh

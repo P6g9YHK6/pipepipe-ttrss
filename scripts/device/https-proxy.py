@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """https with basic auth in front of the test server, as in a real setup. For the device test.
 
-    https-proxy.py <certificate> <key>
+    https-proxy.py <certificate> <key>        PROXY_AUTH=none leaves out the basic auth
 
 Listens on 127.0.0.1:8443, which is 10.0.2.2:8443 for an emulator.
 """
@@ -9,6 +9,7 @@ import base64
 import http.client
 import http.server
 import json
+import os
 import ssl
 import sys
 
@@ -20,7 +21,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-        if self.headers.get('Authorization') != EXPECTED:
+        if os.environ.get('PROXY_AUTH') != 'none' and self.headers.get('Authorization') != EXPECTED:
             print('401', flush=True)
             self.answer(401, b'')
             return

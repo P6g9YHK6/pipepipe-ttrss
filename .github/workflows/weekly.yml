@@ -1,0 +1,29 @@
+# The tests again with the newest PipePipe and Tiny Tiny RSS: a new PipePipe can change the database the plugin
+# writes to. GitHub sends a mail when it fails.
+name: weekly
+
+on:
+  schedule:
+    - cron: '20 6 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newest:
+    uses: ./.github/workflows/ci.yml
+    with:
+      pipepipe: latest
+      ttrss: main
+
+  # GitHub turns schedules off after 60 days without a commit
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep scheduled workflows enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/weekly.yml/enable"
