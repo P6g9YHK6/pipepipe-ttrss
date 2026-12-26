@@ -61,7 +61,7 @@ final class Library {
     /** @return false for what the plugin itself stores next to the settings */
     static boolean isSetting(final String key) {
         return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key) && !Newcomers.ADDED.equals(key)
-                && !Pictures.KNOWN.equals(key)
+                && !ChannelDetails.KNOWN.equals(key)
                 && !TtrssPlugin.TEST.equals(key) && !TtrssPlugin.CHOOSE_CATEGORY.equals(key);
     }
 
@@ -226,8 +226,8 @@ final class Library {
         return videos(read);
     }
 
-    String picture(final Channel channel) {
-        return Pictures.of(preferences, channel.id);
+    ChannelDetails.Details details(final Channel channel) {
+        return ChannelDetails.of(preferences, channel.id);
     }
 
     /** Unread videos of all channels together. */

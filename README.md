@@ -26,7 +26,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 - **Categories are channel groups**: channels added, renamed, moved or removed in Tiny Tiny RSS change the same way in PipePipe.
 - **Subscriptions go both ways**: subscribe to a YouTube channel in PipePipe and it moves to Tiny Tiny RSS with its past videos marked as read; unsubscribe and its feed is deleted there.
 - **Unread videos only**: What's New shows what is unread in Tiny Tiny RSS; a video read elsewhere disappears at the next refresh. PipePipe refreshes a channel every 5 minutes at most, see "Feed update threshold" in its settings.
-- **Channel pages show everything**: unread videos first, then read ones, then older ones from YouTube while scrolling. Channel pictures come from YouTube too, ten at a time after the first sync.
+- **Channel pages show everything**: unread videos first, then read ones, then older ones from YouTube while scrolling. Channel pictures and subscriber counts come from YouTube too, ten channels at a time after the first sync, and are renewed every week.
 - **Watched means read**: at 80% of a video (adjustable), or with PipePipe's "Mark as watched", its article is marked as read. What is watched without a connection is sent later.
 - **Played by PipePipe's own YouTube service**: quality, SponsorBlock, resume and downloads work as usual.
 - **All unread videos on one page**: pick Tiny Tiny RSS in PipePipe's menu.

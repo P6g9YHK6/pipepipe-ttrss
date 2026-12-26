@@ -56,21 +56,22 @@ final class YouTubeSource {
         return new InfoItemsPage<>(videos, found.getNextPage(), found.getErrors());
     }
 
-    /** @return the address of the channel's picture */
-    static String picture(final String channel) throws IOException, ExtractionException {
+    static ChannelDetails.Details details(final String channel) throws IOException, ExtractionException {
         final ListExtractor<StreamInfoItem> extractor = extractor(channel);
         extractor.fetchPage();
         final String url;
+        long subscribers = ChannelExtractor.UNKNOWN_SUBSCRIBER_COUNT;
         if (extractor instanceof ChannelExtractor) {
             // getAvatarUrl() is always empty for YouTube; the largest comes last
             final List<Image> pictures = ((ChannelExtractor) extractor).getAvatars();
             url = pictures.isEmpty() ? null : pictures.get(pictures.size() - 1).getUrl();
+            subscribers = ((ChannelExtractor) extractor).getSubscriberCount();
         } else {
             url = ((PlaylistExtractor) extractor).getThumbnailUrl();
         }
         if (url == null || url.isEmpty()) {
             throw new ParsingException("No picture for " + channel);
         }
-        return url;
+        return new ChannelDetails.Details(url, subscribers);
     }
 }

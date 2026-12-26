@@ -217,6 +217,7 @@ adb shell input keyevent BACK
 sleep 2
 # these two come from YouTube, which may turn GitHub's machines away: shown, but no failure
 echo "     pictures: $(sql "select count(*) from subscriptions where avatar_url like 'https://%'") of 2"
+echo "     subscriber counts: $(sql "select count(*) from subscriptions where subscriber_count > 0") of 2"
 echo "     videos after scrolling: $(grep -o 'resource-id="[^"]*itemVideoTitleView"' "$out/channel-more.xml" | wc -l)"
 
 echo "== Plugin settings"

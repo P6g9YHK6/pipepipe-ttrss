@@ -66,12 +66,13 @@ final class TtrssChannelExtractor extends ChannelExtractor {
     @Override
     public String getAvatarUrl() {
         assertPageFetched();
-        return library.picture(channel);
+        return library.details(channel).picture;
     }
 
     @Override
     public long getSubscriberCount() {
-        return UNKNOWN_SUBSCRIBER_COUNT;
+        assertPageFetched();
+        return library.details(channel).subscribers;
     }
 
     @Override
