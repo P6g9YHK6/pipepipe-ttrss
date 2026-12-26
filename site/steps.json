@@ -15,7 +15,7 @@
     "id": "subscriptions",
     "button": "See the channels",
     "text": "Every YouTube feed of Tiny Tiny RSS is a subscription, and its categories are the channel groups.",
-    "alt": "PipePipe's subscriptions panel with the channel groups Films and Space, and six channels with their picture and subscriber count"
+    "alt": "PipePipe's subscriptions panel with the channel groups Films, Science and Space, and channels with their picture and subscriber count"
   },
   {
     "id": "feed",

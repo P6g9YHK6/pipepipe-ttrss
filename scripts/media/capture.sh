@@ -47,12 +47,13 @@ for scheme in light dark; do
   if [ $first = 1 ]; then
     screen start
     if python3 "$here/find.py" "$out/start.xml" OK > /dev/null; then go OK; fi
-    check "every channel arrives" 6 "$(wait_for 6 "select count(*) from subscriptions where url like '%#ttrss'")"
-    check "with its picture and subscribers" 6 \
-      "$(wait_for 6 "select count(*) from subscriptions where avatar_url like 'https://%' and subscriber_count > 0")"
+    check "every channel arrives" 21 "$(wait_for 21 "select count(*) from subscriptions where url like '%#ttrss'")"
+    check "with its picture and subscribers" 21 \
+      "$(wait_for 21 "select count(*) from subscriptions where avatar_url like 'https://%' and subscriber_count > 0" 180)"
+    sql "select '     ' || name || ': ' || subscriber_count from subscriptions order by name"
   fi
   go Subscriptions
-  shows subscriptions "Blender Studio" NASA Films Space
+  shows subscriptions "Blender Studio" CERN Films Space
   go All
   if [ $first = 1 ]; then
     go refreshIcon

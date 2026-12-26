@@ -1,4 +1,5 @@
--- What the pictures and the demo show: Blender's open films (CC BY) and space agencies.
+-- What the pictures and the demo show: Blender's open films (CC BY), space agencies and science.
+-- More than 20 channels, as pictures and subscriber counts are asked for ten at a time.
 create temp table feed (n int, category text, title text, channel text);
 insert into feed values
     (1, 'Films', 'Blender Studio', 'UCz75RVbH8q2jdBJ4SnwuZZQ'),
@@ -6,7 +7,22 @@ insert into feed values
     (3, 'Space', 'NASA Goddard', 'UCAY-SMFNfynqz1bdoaV8BeQ'),
     (4, 'Space', 'NASA', 'UCLA_DiR1FfKNvjuUpBHmylQ'),
     (5, 'Space', 'European Space Agency, ESA', 'UCIBaDdAbGlFDeS33shmlD0A'),
-    (6, 'Space', 'NASA JPL', 'UCryGec9PdUCLjpJW2mgCuLw');
+    (6, 'Space', 'NASA JPL', 'UCryGec9PdUCLjpJW2mgCuLw'),
+    (7, 'Space', 'NASA Kennedy', 'UCjJtr2fFcUp6yljzJOzpHUg'),
+    (8, 'Space', 'NASA Marshall', 'UCYKfAzPEXMQsGtNfBCNa_BA'),
+    (9, 'Space', 'NASA Glenn', 'UCjwomG9UlE6H0xqpJcmAsQw'),
+    (10, 'Space', 'NASA Langley', 'UCSv7zzf9wjmqMnk6zzN5gYQ'),
+    (11, 'Space', 'NASA Ames', 'UCggQcRNVNRaH3uEb4nqf0zg'),
+    (12, 'Space', 'NASA Armstrong', 'UCLsYrDS9jYL_dO1g8qe2ctw'),
+    (13, 'Space', 'NASA Stennis', 'UCcMaUeefGqJLtVJxmc81GIQ'),
+    (14, 'Space', 'Canadian Space Agency', 'UCdNtqpHlU1pCaVy2wlzxHKQ'),
+    (15, 'Space', 'DLR', 'UC2iaRtEaE3Xbj3wPBot1-ZQ'),
+    (16, 'Space', 'Hubble and Webb, ESA', 'UCllDaJE5yvO0PbjqvIn3iCw'),
+    (17, 'Space', 'ISRO', 'UCw5hEVOTfz_AfzsNFWyNlNg'),
+    (18, 'Science', 'European Southern Observatory', 'UCIhYoC2VIAJqCkoIWNHBQ3Q'),
+    (19, 'Science', 'CERN', 'UCrHXK2A9JtiexqwHuWGeSMg'),
+    (20, 'Science', 'NOAA', 'UCe9IxQeBttZIYl5c43ycf9g'),
+    (21, 'Science', 'USGS', 'UCeXH8GZyV3sVqAr45AvupOA');
 insert into ttrss_feed_categories (owner_uid, title)
     select distinct u.id, f.category from feed f, ttrss_users u where u.login = 'admin';
 insert into ttrss_feeds (owner_uid, title, feed_url, cat_id, last_updated)

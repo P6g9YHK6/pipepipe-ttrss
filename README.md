@@ -18,7 +18,7 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 **[Try the demo](https://p6g9yhk6.github.io/pipepipe-ttrss/)**: tap through its real screens in the browser.
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/subscriptions-dark.webp"><img src="docs/screens/subscriptions-light.webp" width="250" alt="PipePipe's subscriptions panel with the channel groups Films and Space, and six channels with their picture and subscriber count"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/subscriptions-dark.webp"><img src="docs/screens/subscriptions-light.webp" width="250" alt="PipePipe's subscriptions panel with the channel groups Films, Science and Space, and channels with their picture and subscriber count"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/feed-dark.webp"><img src="docs/screens/feed-light.webp" width="250" alt="What's New in PipePipe with the unread videos of Tiny Tiny RSS"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/test-dark.webp"><img src="docs/screens/test-light.webp" width="250" alt="The result of the connection test, a tick on every line from the settings to the sync"></picture>
 </p>

@@ -79,9 +79,9 @@ start_proxy() {
   proxy=$!
 }
 
-wait_for() { # <expected> <query>: the value once it is right, or the last one after 40 s
+wait_for() { # <expected> <query> [<seconds>]: the value once it is right, or the last one after 40 s
   local i value
-  for i in $(seq 20); do
+  for i in $(seq $((${3:-40} / 2))); do
     value=$(sql "$2")
     [ "$value" != "$1" ] || break
     sleep 2
