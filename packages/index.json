@@ -5,14 +5,14 @@
     {
       "pluginId": "io.github.p6g9yhk6.ttrss",
       "name": "Tiny Tiny RSS",
-      "versionCode": 2,
-      "versionName": "0.1.1",
+      "versionCode": 3,
+      "versionName": "0.1.2",
       "apiVersion": "1.3",
       "author": "P6g9YHK6",
       "description": "Unread YouTube videos from Tiny Tiny RSS as PipePipe subscriptions.",
-      "package": "pipepipe-ttrss-2.ppp",
-      "sha256": "8bc95fd8f7a4dbe91ad5fc18e44c70a42b49636a4a42c06eaf728086fe2551a2",
-      "signature": "6Cbitn4l1aLC1kclb2TyTKD3xbpwDYDINaAooZxXRr9vEjrcKJWpypXC4bsaS+kC43TrFvkJjtValtmh7MaRDg==",
+      "package": "pipepipe-ttrss-3.ppp",
+      "sha256": "fb5603003a59828f8b5cc15aeb6db8318fd0d98d9dddcc1d2f13c623f34105f3",
+      "signature": "twd3EcUugZwoLqmSbZpWa1jdcur2fMfr81diyhJrbyrl67zq0J2doqm17lSx8divcyOBjFhAOu4WuxX436CgDg==",
       "publicKey": "g+CZjguvmwCWOjEdMWgRhQf5uL0g9rI6TLP9Ht1+9YM="
     }
   ],
