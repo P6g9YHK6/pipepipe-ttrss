@@ -59,6 +59,25 @@ tap() { # <text on screen>, waits up to 20 s for it
   return 1
 }
 
+scroll_to() { # <text>: scrolls down, then up, until it is on the screen
+  local way
+  for way in none down down down up up up up; do
+    case $way in
+      down) adb shell input swipe 500 1400 500 700 600 ;;
+      up) adb shell input swipe 500 700 500 1400 600 ;;
+    esac
+    [ $way = none ] || sleep 1
+    screen last
+    python3 "$here/find.py" "$out/last.xml" "$1" > /dev/null && return
+  done
+}
+
+choice() { # what is stored as the category for new channels
+  adb exec-out cat "$data/shared_prefs/plugin_$plugin.xml" | python3 -c '
+import sys, xml.etree.ElementTree as ET
+print(next((e.text or "" for e in ET.parse(sys.stdin.buffer).getroot() if e.get("name") == "category"), ""))'
+}
+
 sql() { adb shell "sqlite3 $data/databases/newpipe.db \"$1\"" | tr -d '\r'; }
 
 watch() { # <title> <percent>: what PipePipe stores when a video of 100 seconds is paused there
@@ -173,29 +192,35 @@ check "PipePipe shows them without a restart" "Canal numéro deux|Cloud|Test cha
 echo "== Plugin settings"
 adb shell am start -n $app/org.schabi.newpipe.settings.SettingsActivity > /dev/null
 sleep 3
+scroll_to Plugins
 tap Plugins
 tap "Tiny Tiny RSS"
 tap Settings
 screen settings
 check "no window opens by itself" 0 "$(grep -c 'text="✓' "$out/settings.xml")"
+scroll_to "Test and sync now"
 tap "Test and sync now"
 sleep 4
 screen test-ok
 check "the connection test passes" "6 0" \
   "$(grep -o '✓ [A-Za-z -]*:' "$out/test-ok.xml" | sort -u | grep -vc 'Category') $(grep -c '✗' "$out/test-ok.xml")"
 tap OK
+scroll_to "Category for new channels"
 tap "Category for new channels"
 sleep 2
 screen category
 check "the existing categories are offered" "L'été|Only a blog|Uncategorized" \
   "$(python3 "$here/texts.py" "$out/category.xml" "Uncategorized" "L'été" "Only a blog")"
 tap "Uncategorized"
+check "the choice is stored" "" "$(choice)"
+scroll_to "Category for new channels"
 tap "Category for new channels"
 tap "L'été"
-check "the choice is stored" 1 "$(adb shell cat "$data/shared_prefs/plugin_$plugin.xml" | grep -c 'name="category">L&apos;été<\|name="category">L.été<')"
+check "and can be changed" "L'été" "$(choice)"
 kill "$proxy"
 wait "$proxy" 2> /dev/null
 proxy=
+scroll_to "Test and sync now"
 tap "Test and sync now"
 sleep 4
 screen test-failed
