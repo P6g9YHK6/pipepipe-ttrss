@@ -1,0 +1,94 @@
+{
+  "settings": [
+    {
+      "text": "Test and sync now",
+      "to": "test",
+      "box": [
+        0.0,
+        11.79,
+        100.0,
+        9.79
+      ]
+    }
+  ],
+  "test": [
+    {
+      "text": "OK",
+      "to": "subscriptions",
+      "box": [
+        75.0,
+        67.92,
+        15.56,
+        5.92
+      ]
+    }
+  ],
+  "subscriptions": [
+    {
+      "text": "All",
+      "to": "feed",
+      "box": [
+        3.8,
+        23.21,
+        15.56,
+        5.25
+      ]
+    },
+    {
+      "text": "Blender Studio",
+      "to": "channel",
+      "box": [
+        50.0,
+        36.42,
+        50.0,
+        11.58
+      ]
+    }
+  ],
+  "feed": [
+    {
+      "text": "Spring",
+      "to": "watched",
+      "box": [
+        0.0,
+        20.25,
+        50.0,
+        21.12
+      ]
+    },
+    {
+      "text": "Navigate up",
+      "to": "subscriptions",
+      "box": [
+        0.0,
+        5.67,
+        13.61,
+        6.12
+      ]
+    }
+  ],
+  "watched": [
+    {
+      "text": "Navigate up",
+      "to": "subscriptions",
+      "box": [
+        0.0,
+        5.67,
+        13.61,
+        6.12
+      ]
+    }
+  ],
+  "channel": [
+    {
+      "text": "Navigate up",
+      "to": "subscriptions",
+      "box": [
+        0.0,
+        5.67,
+        13.61,
+        6.12
+      ]
+    }
+  ]
+}
