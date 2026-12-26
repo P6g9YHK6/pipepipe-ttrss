@@ -26,6 +26,7 @@ SPOTS = {
 }
 WIDTH = 720
 GREY = (153, 153, 153)  # stands in for a picture that did not load
+BANNER = .3  # the top of a channel page, always grey: the plugin gives no banner
 
 source = pathlib.Path(sys.argv[1])
 target = ROOT / 'docs/screens'
@@ -54,7 +55,8 @@ spots = {}
 for name, wanted in SPOTS.items():
     for scheme in 'light', 'dark':
         picture = Image.open(source / f'{name}-{scheme}.png').convert('RGB')
-        missing = share(ImageChops.difference(picture, Image.new('RGB', picture.size, GREY))
+        seen = picture.crop((0, round(picture.height * BANNER) if name == 'channel' else 0, *picture.size))
+        missing = share(ImageChops.difference(seen, Image.new('RGB', seen.size, GREY))
                         .convert('L').point(lambda value: 255 if value == 0 else 0))
         if missing > .01:
             sys.exit(f'{name}-{scheme}: a picture did not load ({missing:.1%} is grey)')
