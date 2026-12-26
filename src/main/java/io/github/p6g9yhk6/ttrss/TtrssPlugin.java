@@ -45,7 +45,13 @@ public final class TtrssPlugin implements PipePipePlugin {
             final ChannelDetails details = new ChannelDetails(serviceId, preferences, database,
                     YouTubeSource::details, () -> System.currentTimeMillis() / 1000);
             final Background background = Background.start(app, sync::workedBefore,
-                    () -> marks.send(library), sync::run, details::run);
+                    () -> {
+                        marks.send(library);
+                        return false;
+                    }, () -> {
+                        sync.run();
+                        return false;
+                    }, details::run);
             final Dialogs dialogs = new Dialogs(app);
             preferences.addChangeListener(key -> {
                 if (TEST.equals(key)) {

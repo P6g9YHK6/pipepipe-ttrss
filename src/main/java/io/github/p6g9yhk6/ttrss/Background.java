@@ -30,7 +30,8 @@ final class Background {
     private static Background running;
 
     interface Work {
-        void run() throws IOException, ExtractionException;
+        /** @return whether there is more to do right away */
+        boolean run() throws IOException, ExtractionException;
     }
 
     private final Application app;
@@ -90,7 +91,9 @@ final class Background {
         waiting.set(false);
         for (final Work work : all) {
             try {
-                work.run();
+                if (work.run()) {
+                    soon();
+                }
             } catch (final IOException e) {
                 Log.i(TAG, "Trying again later: " + e);
                 thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);

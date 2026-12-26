@@ -6,6 +6,7 @@ import com.grack.nanojson.JsonParserException;
 import com.grack.nanojson.JsonWriter;
 
 import org.schabi.newpipe.extractor.channel.ChannelExtractor;
+import org.schabi.newpipe.extractor.exceptions.AntiBotException;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 
@@ -20,7 +21,7 @@ import java.util.function.LongSupplier;
 final class ChannelDetails {
     /** Not a setting, stored next to them. */
     static final String KNOWN = "channel_details";
-    /** At once, so that watched videos do not have to wait. Writing them starts the next round. */
+    /** At once, so that watched videos do not have to wait. */
     private static final int BATCH = 10;
     private static final long WEEK = 7 * 24 * 3600;
 
@@ -67,15 +68,20 @@ final class ChannelDetails {
                 stored.getLong("subscribers", ChannelExtractor.UNKNOWN_SUBSCRIBER_COUNT));
     }
 
-    /** Fills in the subscriptions panel. */
-    void run() throws IOException, ExtractionException {
+    /**
+     * Fills in the subscriptions panel.
+     *
+     * @return whether there are more channels to ask for
+     */
+    boolean run() throws IOException, ExtractionException {
         if (!database.ready()) {
-            return;
+            return false;
         }
         final JsonObject known = read(preferences);
         final List<String> changes = new ArrayList<>();
         IOException offline = null;
         int asked = 0;
+        boolean more = false;
         // new channels first, the others only get newer numbers
         for (final String[] row : database.query("select uid, url, coalesce(avatar_url, ''),"
                 + " coalesce(subscriber_count, -1) from subscriptions where service_id = " + serviceId
@@ -86,7 +92,10 @@ final class ChannelDetails {
             }
             final JsonObject stored = known.getObject(channel);
             final boolean old = stored == null || stored.getLong("asked") < clock.getAsLong() - WEEK;
-            if (old && offline == null && asked < BATCH && !failed.contains(channel)) {
+            final boolean wanted = old && !failed.contains(channel);
+            if (wanted && asked == BATCH) {
+                more = true;
+            } else if (wanted && offline == null) {
                 asked++;
                 try {
                     final Details found = source.details(channel);
@@ -94,6 +103,9 @@ final class ChannelDetails {
                             .value("subscribers", found.subscribers).value("asked", clock.getAsLong()).done());
                 } catch (final IOException e) {
                     offline = e;
+                } catch (final AntiBotException e) {
+                    // too many questions for now, the channel itself is fine
+                    offline = new IOException("YouTube wants a pause", e);
                 } catch (final ExtractionException | RuntimeException e) {
                     // a closed channel, for example: not worth a message
                     failed.add(channel);
@@ -117,6 +129,7 @@ final class ChannelDetails {
         if (offline != null) {
             throw offline;
         }
+        return more;
     }
 
     private static JsonObject read(final PluginPreferences preferences) {
