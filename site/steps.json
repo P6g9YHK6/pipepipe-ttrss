@@ -1,0 +1,38 @@
+[
+  {
+    "id": "settings",
+    "button": "Fill in the settings",
+    "text": "The address, the user and an app password of Tiny Tiny RSS. The rest is optional.",
+    "alt": "The plugin's settings in PipePipe: Test and sync now, the Tiny Tiny RSS address, user, app password, proxy user and password, when a video counts as read, and the category for new channels"
+  },
+  {
+    "id": "test",
+    "button": "Test and sync",
+    "text": "Checks every step, from the address to PipePipe's database, and says which one fails.",
+    "alt": "The result of the test, a tick on every line: settings, connection, sign-in, feeds, category, PipePipe and sync"
+  },
+  {
+    "id": "subscriptions",
+    "button": "See the channels",
+    "text": "Every YouTube feed of Tiny Tiny RSS is a subscription, and its categories are the channel groups.",
+    "alt": "PipePipe's subscriptions panel with the channel groups Films and Space, and six channels with their picture and subscriber count"
+  },
+  {
+    "id": "feed",
+    "button": "Open What's New",
+    "text": "Only what is unread in Tiny Tiny RSS. Videos play with PipePipe's own YouTube service.",
+    "alt": "What's New in PipePipe with eight unread videos, Spring first"
+  },
+  {
+    "id": "watched",
+    "button": "Watch a video",
+    "text": "Spring was watched to 80%, so its article is read in Tiny Tiny RSS and it left the list.",
+    "alt": "The same list without Spring, seven videos left"
+  },
+  {
+    "id": "channel",
+    "button": "Open a channel",
+    "text": "Unread videos first, then read ones, then older ones from YouTube.",
+    "alt": "The page of the channel Blender Studio, with its unread videos first and read ones after them"
+  }
+]

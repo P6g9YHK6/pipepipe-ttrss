@@ -1,0 +1,9 @@
+# pipepipe-ttrss
+
+> A plugin for PipePipe (Android) that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions and marks them as read once watched. Free software under the MPL-2.0.
+
+Current version: {{version}}
+
+- [README](https://github.com/P6g9YHK6/pipepipe-ttrss/blob/main/README.md): quick start, features, settings, limits, building
+- [Plugin repository](https://raw.githubusercontent.com/P6g9YHK6/pipepipe-ttrss/main/packages/index.json): the address to add in PipePipe
+- [SECURITY.md](https://github.com/P6g9YHK6/pipepipe-ttrss/blob/main/SECURITY.md): how to report a vulnerability

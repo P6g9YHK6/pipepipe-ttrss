@@ -5,6 +5,7 @@
 [![ci](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/pipepipe-ttrss/actions/workflows/ci.yml)
 [![PipePipe 5.7+](https://img.shields.io/badge/PipePipe-5.7%2B-c62828)](https://github.com/InfinityLoop1308/PipePipe)
 [![Tiny Tiny RSS](https://img.shields.io/badge/Tiny%20Tiny%20RSS-API%20level%2025-e07000)](https://tt-rss.org)
+[![Release](https://img.shields.io/github/v/release/P6g9YHK6/pipepipe-ttrss)](https://github.com/P6g9YHK6/pipepipe-ttrss/releases)
 [![License](https://img.shields.io/github/license/P6g9YHK6/pipepipe-ttrss)](LICENSE)
 
 *Tiny Tiny RSS, big big screen.*
@@ -13,6 +14,14 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 
 > [!NOTE]
 > In development: 0.1.x are test versions. It changes subscriptions and channel groups in PipePipe and feeds in Tiny Tiny RSS, so read [Good to know](#good-to-know) and make a backup of both first. Everything planned for the first release works in the tests; see [To do](#to-do).
+
+**[Try the demo](https://p6g9yhk6.github.io/pipepipe-ttrss/)**: tap through its real screens in the browser.
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/subscriptions-dark.webp"><img src="docs/screens/subscriptions-light.webp" width="250" alt="PipePipe's subscriptions panel with the channel groups Films and Space, and six channels with their picture and subscriber count"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/feed-dark.webp"><img src="docs/screens/feed-light.webp" width="250" alt="What's New in PipePipe with the unread videos of Tiny Tiny RSS"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screens/test-dark.webp"><img src="docs/screens/test-light.webp" width="250" alt="The result of the connection test, a tick on every line from the settings to the sync"></picture>
+</p>
 
 ## Quick start
 
@@ -72,7 +81,14 @@ Needs the Android platform 36 (`ANDROID_HOME`, or `ANDROID_JAR` pointing at its 
 ./gradlew pluginPackage    # build/plugin/pipepipe-ttrss-<versionCode>.ppp, unsigned
 ```
 
-CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plugin in PipePipe on an Android 9 emulator.
+CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plugin in PipePipe on Android 9 and 14 emulators; every week again with the newest PipePipe and Tiny Tiny RSS.
+
+The pictures are taken by `scripts/media/capture.sh` on an emulator, and the demo is in `site/`:
+
+```bash
+npm ci
+python3 site/build.py _site && node scripts/site-test.mjs _site
+```
 
 ## To do
 
@@ -80,7 +96,7 @@ CI runs both. It also runs the client against a real Tiny Tiny RSS, and the plug
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. There is also a [code of conduct](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. [ACCESSIBILITY.md](ACCESSIBILITY.md) says what works with a screen reader or keyboard and what does not. There is also a [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

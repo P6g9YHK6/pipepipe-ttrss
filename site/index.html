@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pipepipe-ttrss demo</title>
+<meta name="description" content="Tap through pipepipe-ttrss, a PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#6b0f3c">
+<link rel="canonical" href="https://p6g9yhk6.github.io/pipepipe-ttrss/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pipepipe-ttrss">
+<meta property="og:title" content="pipepipe-ttrss demo">
+<meta property="og:description" content="The unread YouTube videos of Tiny Tiny RSS, as subscriptions in PipePipe.">
+<meta property="og:url" content="https://p6g9yhk6.github.io/pipepipe-ttrss/">
+<meta property="og:image" content="https://p6g9yhk6.github.io/pipepipe-ttrss/social-preview.png">
+<meta property="og:image:alt" content="PipePipe with the channels and unread videos of Tiny Tiny RSS">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+<header>
+<h1><img src="logo.svg" alt="" width="44" height="44"> pipepipe-ttrss <span>demo</span></h1>
+<p>A PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions. These are its real screens: pick a step, or tap the phone where it glows.</p>
+<p><a href="https://github.com/P6g9YHK6/pipepipe-ttrss">Code and full documentation on GitHub</a></p>
+</header>
+<main id="demo">
+<section class="stage" aria-labelledby="tour-title">
+<div>
+<h2 id="tour-title">How it is used</h2>
+<ol class="tour" hidden>
+{{buttons}}
+</ol>
+<p id="caption" class="caption" aria-live="polite" hidden></p>
+</div>
+<div class="screens">
+{{screens}}
+</div>
+</section>
+
+<section aria-labelledby="install-title">
+<h2 id="install-title">For real</h2>
+<ol>
+<li>In Tiny Tiny RSS, turn on <strong>Enable API</strong> in the preferences and make an app password.</li>
+<li>In PipePipe, open <strong>Settings &gt; Plugins</strong> and add this repository:
+<div class="copy"><code id="address" tabindex="0">https://raw.githubusercontent.com/P6g9YHK6/pipepipe-ttrss/main/packages/index.json</code> <button type="button" id="copy" hidden>Copy</button></div></li>
+<li>Install <strong>Tiny Tiny RSS</strong>, restart PipePipe and fill in the settings.</li>
+</ol>
+<p>The first sync moves the YouTube subscriptions of PipePipe to Tiny Tiny RSS and replaces its channel groups. <a href="https://github.com/P6g9YHK6/pipepipe-ttrss#good-to-know">Good to know</a> has the details.</p>
+</section>
+</main>
+<footer>
+<p>Version <span id="version">{{version}}</span> · <a href="https://github.com/P6g9YHK6/pipepipe-ttrss/issues">Issues</a> · <a href="https://github.com/P6g9YHK6/pipepipe-ttrss/blob/main/SECURITY.md">Security</a> · <a href="https://github.com/P6g9YHK6/pipepipe-ttrss/blob/main/ACCESSIBILITY.md">Accessibility</a></p>
+<p>Films in the pictures: Blender Foundation, CC BY. Space: NASA and ESA.</p>
+<p><em>Tiny Tiny list, big big screen, nothing left unseen.</em></p>
+</footer>
+<script src="demo.js"></script>
+</body>
+</html>

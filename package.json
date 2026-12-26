@@ -1,0 +1,13 @@
+{
+  "name": "pipepipe-ttrss-dev",
+  "private": true,
+  "description": "Test tools for the demo and the pictures (not part of the plugin)",
+  "license": "MPL-2.0",
+  "scripts": {
+    "test": "python3 site/build.py _site && node scripts/site-test.mjs _site"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "puppeteer-core": "26.3.0"
+  }
+}
