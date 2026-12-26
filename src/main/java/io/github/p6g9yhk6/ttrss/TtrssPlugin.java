@@ -15,6 +15,10 @@ import javax.annotation.Nonnull;
 
 /** Entry point named in plugin.json. */
 public final class TtrssPlugin implements PipePipePlugin {
+    // PipePipe has no buttons for plugins, so these are switches: flipping one either way is a tap
+    static final String TEST = "test";
+    static final String CHOOSE_CATEGORY = "choose_category";
+
     @Nonnull
     @Override
     public StreamingService createService(final int serviceId, @Nonnull final PluginContext context) {
@@ -25,16 +29,26 @@ public final class TtrssPlugin implements PipePipePlugin {
             Log.w("TtrssPlugin", "No application: nothing is synced", e);
         }
         final PluginPreferences preferences = context.getPreferences();
+        // PipePipe stores the value when it first shows a switch, which must not look like a tap
+        for (final String button : new String[]{TEST, CHOOSE_CATEGORY}) {
+            preferences.putBoolean(button, preferences.getBoolean(button));
+        }
+        final Http http = (url, headers, body) -> NewPipe.getDownloader().post(url, headers, body);
         final Database database = app == null ? AndroidDatabase.NONE : new AndroidDatabase(app);
         final ReadMarks marks = new ReadMarks(preferences, new PipePipeHistory(database, serviceId));
-        final Library library = new Library(preferences,
-                (url, headers, body) -> NewPipe.getDownloader().post(url, headers, body), marks);
+        final Library library = new Library(preferences, http, marks);
         if (app != null) {
             final File shared = app.getExternalFilesDir(null);
             final Sync sync = new Sync(serviceId, preferences, database, library,
                     new Backups(new File(shared == null ? app.getFilesDir() : shared, "ttrss-backups")));
             final Background background = Background.start(app, () -> marks.send(library), sync::run);
+            final Dialogs dialogs = new Dialogs(app);
             preferences.addChangeListener(key -> {
+                if (TEST.equals(key)) {
+                    dialogs.test(() -> Diagnosis.run(preferences, http, database));
+                } else if (CHOOSE_CATEGORY.equals(key)) {
+                    dialogs.chooseCategory(library::categories, preferences);
+                }
                 if (Library.isSetting(key)) {
                     background.soon();
                 }

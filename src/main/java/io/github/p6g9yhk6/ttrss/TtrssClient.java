@@ -46,6 +46,20 @@ final class TtrssClient {
         this.http = http;
     }
 
+    void logIn() throws IOException, ExtractionException {
+        signIn(null);
+    }
+
+    /** @return whether the API gave this answer, and not a sign-in page or another website */
+    static boolean isApiAnswer(final Response response) {
+        try {
+            final JsonObject answer = JsonParser.object().from(response.responseBody());
+            return answer.has("status") && answer.has("content");
+        } catch (final JsonParserException e) {
+            return false;
+        }
+    }
+
     List<Feed> feeds() throws IOException, ExtractionException {
         final JsonObject request = new JsonObject();
         request.put("cat_id", ALL_REAL_FEEDS);

@@ -1,8 +1,8 @@
 {
   "pluginId": "io.github.p6g9yhk6.ttrss",
   "name": "Tiny Tiny RSS",
-  "versionCode": 1,
-  "versionName": "0.1.0",
+  "versionCode": 2,
+  "versionName": "0.1.1",
   "apiVersion": "1.3",
   "author": "P6g9YHK6",
   "entryClass": "io.github.p6g9yhk6.ttrss.TtrssPlugin",
@@ -10,6 +10,12 @@
   "description": "Unread YouTube videos from Tiny Tiny RSS as PipePipe subscriptions.",
   "icon": "icon.png",
   "settings": [
+    {
+      "key": "test",
+      "type": "boolean",
+      "title": "Test the connection",
+      "summary": "Tap to check the settings below step by step. On or off makes no difference."
+    },
     {
       "key": "url",
       "type": "string",
@@ -46,10 +52,10 @@
       "default": "80"
     },
     {
-      "key": "category",
-      "type": "string",
+      "key": "choose_category",
+      "type": "boolean",
       "title": "Category for new channels",
-      "summary": "Where channels subscribed to in PipePipe go. It must exist in Tiny Tiny RSS; empty means Uncategorized."
+      "summary": "Tap to choose where channels subscribed to in PipePipe go. On or off makes no difference."
     }
   ]
 }

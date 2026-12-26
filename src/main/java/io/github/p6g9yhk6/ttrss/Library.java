@@ -19,6 +19,8 @@ final class Library {
     /** A refresh asks for every channel in a row: one list of feeds serves them all. */
     private static final long FEEDS_KEPT_MS = 30_000;
     private static final int ALL_ARTICLES = -4;
+    /** Title of the category for new channels, empty for none. */
+    static final String CATEGORY = "category";
 
     private final PluginPreferences preferences;
     private final Http http;
@@ -56,7 +58,8 @@ final class Library {
 
     /** @return false for what the plugin itself stores next to the settings */
     static boolean isSetting(final String key) {
-        return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key) && !Newcomers.ADDED.equals(key);
+        return !ReadMarks.SENT.equals(key) && !Sync.SYNCED.equals(key) && !Newcomers.ADDED.equals(key)
+                && !TtrssPlugin.TEST.equals(key) && !TtrssPlugin.CHOOSE_CATEGORY.equals(key);
     }
 
     /** @return whether the settings are filled in, there is nothing to report before that */
@@ -76,7 +79,7 @@ final class Library {
 
     /** @return the id of the category chosen for new channels, 0 for none */
     int categoryForNew() throws IOException, ExtractionException {
-        final String title = preferences.getString("category");
+        final String title = preferences.getString(CATEGORY);
         if (title == null || title.trim().isEmpty()) {
             return 0;
         }

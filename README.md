@@ -12,7 +12,7 @@
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
 > [!NOTE]
-> In development: 0.1.0 is a test version. It changes subscriptions and channel groups in PipePipe and feeds in Tiny Tiny RSS, so read [Good to know](#good-to-know) and make a backup of both first. Everything planned for the first release works in the tests; see [To do](#to-do).
+> In development: 0.1.x are test versions. It changes subscriptions and channel groups in PipePipe and feeds in Tiny Tiny RSS, so read [Good to know](#good-to-know) and make a backup of both first. Everything planned for the first release works in the tests; see [To do](#to-do).
 
 ## Quick start
 
@@ -34,12 +34,13 @@ PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscri
 
 | Setting | What to enter |
 | --- | --- |
+| Test the connection | Tap to check every step from the address to PipePipe's database; the result says which one fails |
 | Tiny Tiny RSS address | For example `https://rss.example.org` |
 | User | The Tiny Tiny RSS user |
 | App password | Preferences, Personal data, App passwords |
 | Proxy user and password | Only when a proxy in front of Tiny Tiny RSS asks for basic auth |
 | Mark as read after | How much of a video has to be watched, 80% at first |
-| Category for new channels | An existing category for channels subscribed to in PipePipe; empty for none |
+| Category for new channels | Tap to pick one of the categories in Tiny Tiny RSS for channels subscribed to in PipePipe |
 
 ## Good to know
 
