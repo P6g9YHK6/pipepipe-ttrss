@@ -178,10 +178,10 @@ tap "Tiny Tiny RSS"
 tap Settings
 screen settings
 check "no window opens by itself" 0 "$(grep -c 'text="✓' "$out/settings.xml")"
-tap "Test the connection"
+tap "Test and sync now"
 sleep 4
 screen test-ok
-check "the connection test passes" "5 0" \
+check "the connection test passes" "6 0" \
   "$(grep -o '✓ [A-Za-z -]*:' "$out/test-ok.xml" | sort -u | grep -vc 'Category') $(grep -c '✗' "$out/test-ok.xml")"
 tap OK
 tap "Category for new channels"
@@ -196,7 +196,7 @@ check "the choice is stored" 1 "$(adb shell cat "$data/shared_prefs/plugin_$plug
 kill "$proxy"
 wait "$proxy" 2> /dev/null
 proxy=
-tap "Test the connection"
+tap "Test and sync now"
 sleep 4
 screen test-failed
 check "a failure is explained" 1 "$(grep -c '✗ Connection: nothing answers' "$out/test-failed.xml")"
