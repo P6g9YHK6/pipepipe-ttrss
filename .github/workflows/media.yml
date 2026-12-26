@@ -3,7 +3,7 @@ name: media
 
 on:
   push:
-    branches: [main, standard]
+    branches: [main]
     paths: ['src/main/**', 'scripts/media/**', 'scripts/device/setup.sh', '.github/workflows/media.yml']
   workflow_dispatch:
 
