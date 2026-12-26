@@ -86,6 +86,22 @@ try {
 	const version = JSON.parse(fs.readFileSync(new URL("../packages/index.json", import.meta.url))).plugins[0].versionName;
 	check("the version is the one PipePipe is offered", await page.$eval("#version", (e) => e.textContent) === version);
 
+	const egg = () => page.$(".tv.on").then(Boolean);
+	const number = await page.$("#version");
+	for (let i = 0; i < 6; i++) await number.click();
+	check("six taps on the version do nothing", !await egg());
+	await new Promise((done) => setTimeout(done, 700));
+	for (let i = 0; i < 7; i++) await number.click();
+	check("seven switch the television on", await egg());
+	check("it is left out for screen readers", await page.$eval(".tv", (e) => e.getAttribute("aria-hidden")) === "true");
+	if (out) await page.screenshot({ path: path.join(out, "egg.png") });
+	for (let i = 0; i < 7; i++) await page.click(".tv");
+	check("zapping leaves nothing unread", (await page.$eval(".tv p", (e) => e.textContent)) === "Nothing left unseen.");
+	await page.keyboard.press("Escape");
+	check("Esc switches it off", await page.waitForFunction(() => !document.querySelector(".tv"), { timeout: 2000 })
+		.then(() => true, () => false));
+	check("and the demo is as before", await page.shown() === "subscriptions", await page.shown());
+
 	const plain = await open("light", 1000);
 	await plain.setJavaScriptEnabled(false);
 	await plain.goto(origin + base);
