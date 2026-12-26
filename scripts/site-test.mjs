@@ -109,7 +109,7 @@ try {
 
 	for (const file of ["robots.txt", "sitemap.xml", "llms.txt", ".well-known/security.txt", "social-preview.png", "apple-touch-icon.png"]) {
 		const answer = await page.goto(origin + base + file);
-		check(`${file} is there and filled in`, answer.status() === 200 && !(await answer.buffer()).includes("{{"));
+		check(`${file} is there and filled in`, answer.status() === 200 && (file.endsWith(".png") || !(await answer.text()).includes("{{")));
 	}
 	await page.goto(origin + base + "missing");
 	check("a wrong address gets a page with a way back", await page.$(`a[href="${base}"]`) !== null);
