@@ -28,7 +28,8 @@ public final class TtrssPlugin implements PipePipePlugin {
         } catch (final ReflectiveOperationException e) {
             Log.w("TtrssPlugin", "No application: nothing is synced", e);
         }
-        final PluginPreferences preferences = context.getPreferences();
+        final PluginPreferences preferences = app == null ? context.getPreferences()
+                : new AndroidPreferences(app, context.getPluginId(), context.getPreferences());
         // PipePipe stores the value when it first shows a switch, which must not look like a tap
         for (final String button : new String[]{TEST, CHOOSE_CATEGORY}) {
             preferences.putBoolean(button, preferences.getBoolean(button));
