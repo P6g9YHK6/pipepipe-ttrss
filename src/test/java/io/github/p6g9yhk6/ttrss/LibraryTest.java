@@ -66,6 +66,19 @@ class LibraryTest {
         server.feed(1, "Blog", "https://example.org/feed", 1).feed(2, "B", FEED + "UCb", 1)
                 .article(10, 1, video(1)).article(11, 2, video(2));
         assertEquals(List.of(11), ids(library.unread()));
+        assertEquals(1, Collections.frequency(server.calls, "getHeadlines"));
+    }
+
+    @Test
+    void manyUnreadArticlesElsewhereLeaveNoVideoOut() throws Exception {
+        server.feed(1, "Blog", "https://example.org/feed", 1000)
+                .feed(2, "A", FEED + "UCa", 1).feed(3, "B", FEED + "UCb", 1);
+        for (int i = 0; i < 1000; i++) {
+            server.article(i, 1, "https://example.org/post/" + i);
+        }
+        server.article(2000, 2, video(1)).article(2001, 3, video(2));
+        assertEquals(List.of(2001, 2000), ids(library.unread()));
+        assertEquals(2, Collections.frequency(server.calls, "getHeadlines"));
     }
 
     @Test

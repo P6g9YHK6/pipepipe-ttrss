@@ -6,6 +6,7 @@ import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +32,8 @@ final class Library {
     private TtrssClient client;
     private Map<String, Channel> channels;
     private long channelsRead;
+    /** Unread articles of every feed, YouTube or not, as of the last list of feeds. */
+    private int allUnread;
     private volatile boolean settingsChanged;
 
     Library(final PluginPreferences preferences, final Http http, final ReadMarks marks) {
@@ -174,7 +177,9 @@ final class Library {
         final long now = System.nanoTime() / 1_000_000;
         if (channels == null || now - channelsRead > FEEDS_KEPT_MS) {
             final Map<String, Channel> read = new LinkedHashMap<>();
+            int unread = 0;
             for (final Feed feed : client().feeds()) {
+                unread += feed.unread;
                 final String id = YouTube.channelOfFeed(feed.feedUrl);
                 if (id != null) {
                     Channel channel = read.get(id);
@@ -186,6 +191,7 @@ final class Library {
                 }
             }
             channels = read;
+            allUnread = unread;
             channelsRead = now;
         }
         return channels;
@@ -230,22 +236,35 @@ final class Library {
         return ChannelDetails.of(preferences, channel.id);
     }
 
-    /** Unread videos of all channels together. */
+    /** Unread videos of all channels together, newest first. */
     List<Article> unread() throws IOException, ExtractionException {
         settleNewcomers();
         final Set<Integer> feeds = new HashSet<>();
+        final List<Integer> withUnread = new ArrayList<>();
         for (final Channel channel : channels().values()) {
             for (final Feed feed : channel.feeds) {
                 feeds.add(feed.id);
+                if (feed.unread > 0) {
+                    withUnread.add(feed.id);
+                }
             }
         }
+        // the unread articles of all feeds, other ones too, or those of each channel: whichever asks less
         final List<Article> articles = new ArrayList<>();
-        for (final Article article : client().unread(ALL_ARTICLES, MAX_VIDEOS)) {
-            if (feeds.contains(article.feedId)) {
-                articles.add(article);
+        if ((allUnread + TtrssClient.PAGE - 1) / TtrssClient.PAGE <= withUnread.size()) {
+            for (final Article article : client().unread(ALL_ARTICLES, allUnread)) {
+                if (feeds.contains(article.feedId)) {
+                    articles.add(article);
+                }
+            }
+        } else {
+            for (final int feed : withUnread) {
+                articles.addAll(client().unread(feed, MAX_VIDEOS));
             }
         }
-        return videos(marks.markWatched(client(), articles));
+        articles.sort(Comparator.comparingLong((Article a) -> a.updated).reversed());
+        final List<Article> videos = videos(marks.markWatched(client(), articles));
+        return videos.size() > MAX_VIDEOS ? videos.subList(0, MAX_VIDEOS) : videos;
     }
 
     /** Keeps the first article of each video, drops what is not a video. */
