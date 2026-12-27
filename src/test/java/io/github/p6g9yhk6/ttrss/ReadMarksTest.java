@@ -50,6 +50,16 @@ class ReadMarksTest {
     }
 
     @Test
+    void videosGoneFromTheHistoryAreForgotten() throws Exception {
+        watch(A, "1:90");
+        marks.send(library);
+        history.clear();
+        watch(B, "2:90");
+        marks.send(library);
+        assertEquals("{\"" + B + "\":\"2:90\"}", preferences.getString(ReadMarks.SENT));
+    }
+
+    @Test
     void everyArticleOfAWatchedVideoIsRead() throws Exception {
         watch(A, "1:90");
         marks.send(library);

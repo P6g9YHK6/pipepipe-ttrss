@@ -66,7 +66,7 @@ final class ReadMarks {
         }
         if (!read.isEmpty()) {
             client.markRead(read);
-            remember(viewings);
+            remember(viewings, watchedNow);
         }
         return left;
     }
@@ -75,7 +75,8 @@ final class ReadMarks {
     void send(final Library library) throws IOException, ExtractionException {
         final Map<String, String> viewings = new HashMap<>();
         final Set<String> channels = new LinkedHashSet<>();
-        for (final Map.Entry<String, History.Watched> entry : watched(0).entrySet()) {
+        final Map<String, History.Watched> watchedNow = watched(0);
+        for (final Map.Entry<String, History.Watched> entry : watchedNow.entrySet()) {
             final History.Watched viewing = entry.getValue();
             // without a channel it is unknown where to look: the next refresh finds it, if it is there
             if (viewing.channel != null && !isSent(entry.getKey(), viewing)) {
@@ -93,7 +94,7 @@ final class ReadMarks {
             }
         }
         // also those that were read elsewhere already
-        remember(viewings);
+        remember(viewings, watchedNow);
     }
 
     private synchronized Map<String, History.Watched> watched(final long keptMs) throws TtrssException {
@@ -117,8 +118,10 @@ final class ReadMarks {
         return viewing.viewing.equals(sent().getString(video));
     }
 
-    private synchronized void remember(final Map<String, String> viewings) {
-        boolean changed = false;
+    /** @param watchedNow what is in the history: the others no longer need to be known */
+    private synchronized void remember(final Map<String, String> viewings,
+                                       final Map<String, History.Watched> watchedNow) {
+        boolean changed = sent().keySet().removeIf(video -> !watchedNow.containsKey(video));
         for (final Map.Entry<String, String> viewing : viewings.entrySet()) {
             changed |= !viewing.getValue().equals(sent().put(viewing.getKey(), viewing.getValue()));
         }
