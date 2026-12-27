@@ -220,8 +220,11 @@ final class TtrssClient {
                 break;
             case 401:
             case 403:
-                throw new TtrssException("The proxy in front of Tiny Tiny RSS refused access: "
-                        + "check the proxy user and password in the plugin settings");
+                throw new TtrssException(settings.proxyUser.isEmpty()
+                        ? "Something in front of Tiny Tiny RSS refused access, like a sign-in page or a firewall."
+                                + " If it asks for a user and password, fill in the proxy ones in the plugin settings"
+                        : "The proxy in front of Tiny Tiny RSS refused access: "
+                                + "check the proxy user and password in the plugin settings");
             case 404:
                 throw new TtrssException("No Tiny Tiny RSS at " + settings.url);
             default:

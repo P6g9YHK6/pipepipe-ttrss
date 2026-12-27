@@ -146,7 +146,10 @@ class LibraryTest {
         server.loginError = "API_DISABLED";
         assertTrue(message().contains("API access is off"));
         server.status = 401;
-        assertTrue(message().contains("proxy"));
+        assertTrue(message().contains("like a sign-in page"));
+        preferences.with("proxy_user", "gate");
+        assertTrue(message().contains("check the proxy user"));
+        preferences.with("proxy_user", "");
         server.status = 200;
         server.page = "<html>Sign in</html>";
         assertTrue(message().contains("not from the Tiny Tiny RSS API"));
