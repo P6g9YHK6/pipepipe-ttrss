@@ -31,6 +31,8 @@ final class Sync {
     /** The channels of the last sync. Not a setting, stored next to them. */
     static final String SYNCED = "synced_channels";
     private static final long PAUSE_MS = 5 * 60_000;
+    /** After a failure, PipePipe writing to its database (as it does during playback) is no reason to try again. */
+    private static final long RETRY_MS = 60_000;
     /** More at once is a restored backup or lost data, not somebody tapping "Unsubscribe". */
     private static final int MOST_AT_ONCE = 3;
     /** After as many refused channels in a row, the server has a problem and not the channels. */
@@ -48,6 +50,8 @@ final class Sync {
     private long lastSync;
     /** The channels in PipePipe after the last sync, null when it failed. */
     private Set<String> seen;
+    /** When the last sync failed half way, 0 when it did not. */
+    private long failedAt;
     /** Channels Tiny Tiny RSS did not take. They stay with YouTube until PipePipe starts again. */
     private final Set<String> refused = new HashSet<>();
 
@@ -68,6 +72,7 @@ final class Sync {
     /** Syncs even when the last time was just now. @return the number of channels in PipePipe */
     synchronized int now() throws IOException, ExtractionException {
         seen = null;
+        failedAt = 0;
         run();
         return channels(Panel.read(database)).size();
     }
@@ -84,10 +89,20 @@ final class Sync {
         final Set<String> wanted = youTubeChannels(panel);
         wanted.removeAll(refused);
         final long now = System.nanoTime() / 1_000_000;
-        if (wanted.isEmpty() && local.equals(seen) && now - lastSync < PAUSE_MS) {
+        if (wanted.isEmpty() && local.equals(seen) && now - lastSync < PAUSE_MS
+                || failedAt != 0 && now - failedAt < RETRY_MS) {
             return;
         }
         seen = null;
+        try {
+            sync(panel, local, wanted, now);
+        } finally {
+            failedAt = seen == null ? Math.max(now, 1) : 0;
+        }
+    }
+
+    private void sync(final Panel panel, final Set<String> local, final Set<String> wanted, final long now)
+            throws IOException, ExtractionException {
         final Set<String> synced = synced();
         Map<String, Library.Channel> channels = library.currentChannels();
         if (channels.isEmpty() && (synced == null ? wanted.isEmpty() : !synced.isEmpty())) {

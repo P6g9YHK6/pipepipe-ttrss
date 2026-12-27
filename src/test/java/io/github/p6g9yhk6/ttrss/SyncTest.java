@@ -126,6 +126,18 @@ class SyncTest {
     }
 
     @Test
+    void aFailureIsNotRetriedAtEveryChangeInPipePipe() throws Exception {
+        server.down = true;
+        assertThrows(IOException.class, () -> sync.run());
+        final int calls = server.calls.size();
+        server.down = false;
+        sync.run();
+        assertEquals(calls, server.calls.size());
+        sync.now();
+        assertEquals("Anna's, Bea", database.text(NAMES));
+    }
+
+    @Test
     void nothingHappensBeforeSettingsAndDatabaseAreThere() throws Exception {
         database.ready = false;
         sync.run();
@@ -141,7 +153,7 @@ class SyncTest {
         database.refuse = true;
         assertThrows(TtrssException.class, () -> sync.run());
         database.refuse = false;
-        sync.run();
+        sync.now();
         assertEquals("Anna's, Bea", database.text(NAMES));
     }
 
@@ -297,7 +309,7 @@ class SyncTest {
         server.down = true;
         assertThrows(IOException.class, () -> sync.run());
         server.down = false;
-        sync.run();
+        sync.now();
         assertEquals(5, server.feeds.size());
         assertEquals("C2, C3, C4, C5, C6", database.text(NAMES));
     }
