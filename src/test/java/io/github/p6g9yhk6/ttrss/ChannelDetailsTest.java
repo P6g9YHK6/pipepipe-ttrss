@@ -48,6 +48,16 @@ class ChannelDetailsTest {
     }
 
     @Test
+    void unsubscribedChannelsAreForgotten() throws Exception {
+        subscribe(PLUGIN, "UCa", "UCb");
+        details.run();
+        database.run("delete from subscriptions where name = 'UCb'");
+        details.run();
+        assertEquals("https://img/channel/UCa", ChannelDetails.of(preferences, "channel/UCa").picture);
+        assertFalse(preferences.getString(ChannelDetails.KNOWN).contains("UCb"));
+    }
+
+    @Test
     void picturesAreFilledInOnce() throws Exception {
         subscribe(PLUGIN, "UCa", "UCclosed");
         subscribe(1, "UCother");

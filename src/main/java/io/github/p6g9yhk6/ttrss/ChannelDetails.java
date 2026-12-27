@@ -82,6 +82,7 @@ final class ChannelDetails {
         IOException offline = null;
         int asked = 0;
         boolean more = false;
+        final Set<String> subscribed = new HashSet<>();
         // new channels first, the others only get newer numbers
         for (final String[] row : database.query("select uid, url, coalesce(avatar_url, ''),"
                 + " coalesce(subscriber_count, -1) from subscriptions where service_id = " + serviceId
@@ -90,6 +91,7 @@ final class ChannelDetails {
             if (channel == null) {
                 continue;
             }
+            subscribed.add(channel);
             final JsonObject stored = known.getObject(channel);
             final boolean old = stored == null || stored.getLong("asked") < clock.getAsLong() - WEEK;
             final boolean wanted = old && !failed.contains(channel);
@@ -120,7 +122,9 @@ final class ChannelDetails {
                         + ", subscriber_count = " + details.subscribers + " where uid = " + row[0]);
             }
         }
-        if (asked > 0) {
+        // what is no longer subscribed to
+        final boolean forgot = known.keySet().retainAll(subscribed);
+        if (asked > 0 || forgot) {
             preferences.putString(KNOWN, JsonWriter.string(known));
         }
         if (!changes.isEmpty()) {
