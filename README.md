@@ -13,7 +13,7 @@
 PipePipe plugin that shows the unread YouTube videos of Tiny Tiny RSS as subscriptions.
 
 > [!NOTE]
-> In development: 0.1.x are test versions. It changes subscriptions and channel groups in PipePipe and feeds in Tiny Tiny RSS, so read [Good to know](#good-to-know) and make a backup of both first. Everything planned for the first release works in the tests; see [To do](#to-do).
+> It changes subscriptions and channel groups in PipePipe and feeds in Tiny Tiny RSS, so read [Good to know](#good-to-know) and make a backup of both first.
 
 **[Try the demo](https://p6g9yhk6.github.io/pipepipe-ttrss/)**: tap through its real screens in the browser.
 
@@ -89,10 +89,6 @@ The pictures are taken by `scripts/media/capture.sh` on an emulator, and the dem
 npm ci
 python3 site/build.py _site && node scripts/site-test.mjs _site
 ```
-
-## To do
-
-- A first release
 
 ## Contributing
 
