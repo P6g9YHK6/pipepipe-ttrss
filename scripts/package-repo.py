@@ -33,8 +33,8 @@ public_text = base64.b64encode(public).decode()
 for entry in old.get('plugins', []):
     if entry['publicKey'] != public_text:
         sys.exit('This is not the key of the published package: PipePipe would refuse the update')
-    if entry['versionCode'] > manifest['versionCode']:
-        sys.exit('The published package is newer')
+    if entry['versionCode'] >= manifest['versionCode']:
+        sys.exit('The published package is as new: PipePipe would not offer this one')
 
 with tempfile.TemporaryDirectory() as folder:
     digest = pathlib.Path(folder, 'digest')
