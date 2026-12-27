@@ -18,10 +18,26 @@ public final class TtrssPlugin implements PipePipePlugin {
     // PipePipe has no buttons for plugins, so these are switches: flipping one either way is a tap
     static final String TEST = "test";
     static final String CHOOSE_CATEGORY = "choose_category";
+    /** What runs for the service already made: asked again, PipePipe gets it, not a second one beside it. */
+    private static Library made;
+    private static int madeFor;
 
     @Nonnull
     @Override
     public StreamingService createService(final int serviceId, @Nonnull final PluginContext context) {
+        synchronized (TtrssPlugin.class) {
+            if (made != null && madeFor == serviceId) {
+                return new TtrssService(serviceId, made);
+            }
+            Background.stop();
+            AndroidPreferences.forgetListeners();
+            made = create(serviceId, context);
+            madeFor = serviceId;
+            return new TtrssService(serviceId, made);
+        }
+    }
+
+    private static Library create(final int serviceId, final PluginContext context) {
         Application app = null;
         try {
             app = Background.app();
@@ -64,6 +80,6 @@ public final class TtrssPlugin implements PipePipePlugin {
                 }
             });
         }
-        return new TtrssService(serviceId, library);
+        return library;
     }
 }

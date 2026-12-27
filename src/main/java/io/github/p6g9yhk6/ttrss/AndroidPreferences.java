@@ -6,8 +6,8 @@ import android.content.SharedPreferences;
 
 import org.schabi.newpipe.extractor.plugin.PluginPreferences;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -17,7 +17,8 @@ import java.util.Set;
  */
 final class AndroidPreferences implements PluginPreferences {
     /** Held here for as long as PipePipe runs. */
-    private static final List<SharedPreferences.OnSharedPreferenceChangeListener> LISTENERS = new ArrayList<>();
+    private static final Map<SharedPreferences.OnSharedPreferenceChangeListener, SharedPreferences> LISTENERS =
+            new HashMap<>();
 
     private final PluginPreferences preferences;
     private final SharedPreferences file;
@@ -35,9 +36,17 @@ final class AndroidPreferences implements PluginPreferences {
             }
         };
         synchronized (LISTENERS) {
-            LISTENERS.add(own);
+            LISTENERS.put(own, file);
         }
         file.registerOnSharedPreferenceChangeListener(own);
+    }
+
+    /** Stops every listener added so far. */
+    static void forgetListeners() {
+        synchronized (LISTENERS) {
+            LISTENERS.forEach((listener, file) -> file.unregisterOnSharedPreferenceChangeListener(listener));
+            LISTENERS.clear();
+        }
     }
 
     @Override public String getString(final String key) { return preferences.getString(key); }

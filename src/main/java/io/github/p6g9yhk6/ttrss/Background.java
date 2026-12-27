@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -62,6 +63,15 @@ final class Background {
         return running;
     }
 
+    /** Ends the work of the last {@link #start}, if any. */
+    static void stop() {
+        if (running != null) {
+            running.observer.stopWatching();
+            running.thread.shutdownNow();
+            running = null;
+        }
+    }
+
     /** The plugin interface has no context, and none is needed for anything but this class. */
     static Application app() throws ReflectiveOperationException {
         return (Application) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
@@ -83,7 +93,11 @@ final class Background {
 
     void soon() {
         if (waiting.compareAndSet(false, true)) {
-            thread.schedule(this::run, SETTLE_SECONDS, TimeUnit.SECONDS);
+            try {
+                thread.schedule(this::run, SETTLE_SECONDS, TimeUnit.SECONDS);
+            } catch (final RejectedExecutionException e) {
+                // stopped
+            }
         }
     }
 
@@ -96,7 +110,9 @@ final class Background {
                 }
             } catch (final IOException e) {
                 Log.i(TAG, "Trying again later: " + e);
-                thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);
+                if (!thread.isShutdown()) {
+                    thread.schedule(this::soon, RETRY_SECONDS, TimeUnit.SECONDS);
+                }
                 if (!workedBefore.getAsBoolean()) {
                     tell(Diagnosis.explain(e));
                 }
